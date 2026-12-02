@@ -880,9 +880,10 @@ const App: React.FC = () => {
   const agentTerminalRef = useRef<AnnotateAgentTerminalPanelHandle>(null);
   const [wideModeType, setWideModeType] = useState<WideModeType | null>(null);
   const wideModeSnapshotRef = useRef<WideModeLayoutSnapshot | null>(null);
-  // config.json `annotateView`: the view an annotate session opens in. Decided
-  // once, when the session's document first loads; a choice the person makes
-  // before that (or any time after) wins, and nothing is written back.
+  // config.json `annotateView` (annotate) or `planView` (plan review): the view
+  // the session opens in. Decided once, when the session's document first
+  // loads; a choice the person makes before that (or any time after) wins, and
+  // nothing is written back.
   const [configuredAnnotateView, setConfiguredAnnotateView] = useState<AnnotateOpenView | null>(null);
   const [pendingAnnotateOpenView, setPendingAnnotateOpenView] = useState<AnnotateOpenView | null>(null);
   const annotateOpenViewSettledRef = useRef(false);
@@ -3420,16 +3421,16 @@ const App: React.FC = () => {
   }, [activeEditableDocument, displayedMarkdown, editableDocuments, isEditingMarkdown, commitMarkdownEdits, captureEditScroll]);
   handleEditToggleRef.current = handleEditToggle;
 
-  // Open the annotate session in its configured view (config.json
-  // `annotateView`), once. A view the toolbar does not offer here falls back
-  // to today's default; Edit also waits for the saved-draft lookup and stays
-  // off when a draft is offered, so restoring it is never refused.
+  // Open the session in its configured view (config.json `annotateView`, or
+  // `planView` in plan review), once. A view the toolbar does not offer here
+  // falls back to today's default; Edit also waits for the saved-draft lookup
+  // and stays off when a draft is offered, so restoring it is never refused.
   useEffect(() => {
     if (annotateOpenViewSettledRef.current || isLoading || !isApiMode) return;
     if (configuredAnnotateView === 'edit' && !draftChecked) return;
     annotateOpenViewSettledRef.current = true;
     const view = resolveAnnotateOpenView(configuredAnnotateView, {
-      toolbarShown: annotateMode && !isCompactTouchLayout && !isPlanDiffActive && !archive.archiveMode && !isHtmlSurface
+      toolbarShown: !isCompactTouchLayout && !isPlanDiffActive && !archive.archiveMode && !isHtmlSurface
         && !goalSetupMode && !(annotateSource === 'folder' && !markdown && !linkedDocHook.isActive),
       canUseWideMode,
       canEditMarkdown,
@@ -3438,7 +3439,7 @@ const App: React.FC = () => {
     // Applied on the next render, after the initial sidebar effect's own
     // update, so leaving the view restores the layout the session opened with.
     if (view) setPendingAnnotateOpenView(view);
-  }, [annotateMode, annotateSource, archive.archiveMode, canEditMarkdown, canUseWideMode, configuredAnnotateView, draftBanner, draftChecked, goalSetupMode, isApiMode, isCompactTouchLayout, isHtmlSurface, isLoading, isPlanDiffActive, linkedDocHook.isActive, markdown]);
+  }, [annotateSource, archive.archiveMode, canEditMarkdown, canUseWideMode, configuredAnnotateView, draftBanner, draftChecked, goalSetupMode, isApiMode, isCompactTouchLayout, isHtmlSurface, isLoading, isPlanDiffActive, linkedDocHook.isActive, markdown]);
   useEffect(() => {
     if (!pendingAnnotateOpenView) return;
     setPendingAnnotateOpenView(null);
@@ -4057,7 +4058,7 @@ const App: React.FC = () => {
         if (!res.ok) throw new Error('Not in API mode');
         return res.json();
       })
-      .then((data: { plan: string; origin?: Origin; mode?: 'annotate' | 'annotate-last' | 'annotate-folder' | 'annotate-app' | 'annotate-bundle' | 'archive' | 'goal-setup'; bundle?: unknown; goalSetup?: GoalSetupBundle; filePath?: string; appUrl?: string; targetUrl?: string; liveToken?: string; sourceInfo?: string; title?: string; sourceConverted?: boolean; sourceSave?: SourceSaveCapability; gate?: boolean; approvalNotesSupported?: boolean; clientLease?: AnnotateClientLeaseConfig; renderAs?: DocumentRenderAs; rawHtml?: string; shareHtml?: string; diffHtml?: string; convertHtml?: boolean; sharingEnabled?: boolean; shareBaseUrl?: string; pasteApiUrl?: string; repoInfo?: { display: string; branch?: string; host?: string }; previousPlan?: string | null; versionInfo?: { version: number; totalVersions: number; project: string }; liveVersions?: boolean; planRevision?: number; serverSession?: string; archivePlans?: ArchivedPlan[]; projectRoot?: string; planDir?: string; planPath?: string; planFilePath?: string; isWSL?: boolean; notion?: boolean; markdownExtensions?: string[]; documentDrafts?: boolean; serverConfig?: { displayName?: string; gitUser?: string; annotateView?: unknown; autoUpdate?: boolean; autoUpdateEnv?: boolean; updateCheck?: boolean; updateCheckEnv?: boolean }; autoUpdateNotice?: unknown; updateAvailable?: unknown; updateCheckFailing?: unknown; autoUpdateSupported?: boolean; autoUpdateActive?: boolean; recentMessages?: PickerMessage[]; agentTerminal?: AgentTerminalCapability; feedbackTemplates?: AnnotateFeedbackTemplates }) => {
+      .then((data: { plan: string; origin?: Origin; mode?: 'annotate' | 'annotate-last' | 'annotate-folder' | 'annotate-app' | 'annotate-bundle' | 'archive' | 'goal-setup'; bundle?: unknown; goalSetup?: GoalSetupBundle; filePath?: string; appUrl?: string; targetUrl?: string; liveToken?: string; sourceInfo?: string; title?: string; sourceConverted?: boolean; sourceSave?: SourceSaveCapability; gate?: boolean; approvalNotesSupported?: boolean; clientLease?: AnnotateClientLeaseConfig; renderAs?: DocumentRenderAs; rawHtml?: string; shareHtml?: string; diffHtml?: string; convertHtml?: boolean; sharingEnabled?: boolean; shareBaseUrl?: string; pasteApiUrl?: string; repoInfo?: { display: string; branch?: string; host?: string }; previousPlan?: string | null; versionInfo?: { version: number; totalVersions: number; project: string }; liveVersions?: boolean; planRevision?: number; serverSession?: string; archivePlans?: ArchivedPlan[]; projectRoot?: string; planDir?: string; planPath?: string; planFilePath?: string; isWSL?: boolean; notion?: boolean; markdownExtensions?: string[]; documentDrafts?: boolean; serverConfig?: { displayName?: string; gitUser?: string; annotateView?: unknown; planView?: unknown; autoUpdate?: boolean; autoUpdateEnv?: boolean; updateCheck?: boolean; updateCheckEnv?: boolean }; autoUpdateNotice?: unknown; updateAvailable?: unknown; updateCheckFailing?: unknown; autoUpdateSupported?: boolean; autoUpdateActive?: boolean; recentMessages?: PickerMessage[]; agentTerminal?: AgentTerminalCapability; feedbackTemplates?: AnnotateFeedbackTemplates }) => {
         // Initialize config store with server-provided values (config file > cookie > default)
         configStore.init(data.serverConfig);
         // Save to Notion: offered only when the server has NOTION_TOKEN and the session is local.
@@ -4157,6 +4158,10 @@ const App: React.FC = () => {
           setConfiguredAnnotateView(parseAnnotateOpenView(data.serverConfig?.annotateView));
           setGate(data.gate ?? false);
           setClientLease(data.clientLease ?? null);
+        } else if (data.mode === undefined) {
+          // Plan review (the plan server names no mode for it) opens in
+          // `planView`; archive and goal-setup sessions open as they always have.
+          setConfiguredAnnotateView(parseAnnotateOpenView(data.serverConfig?.planView));
         }
         if (folderLike) {
           sidebar.open('files');

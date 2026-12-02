@@ -1,0 +1,73 @@
+/**
+ * config.json `planView` (the view a plan review opens in) through the Bun
+ * plan server:
+ *  - /api/plan's serverConfig sends a known view, and leaves a typo out;
+ *  - it is config only: POST /api/config never writes it.
+ * The Pi mirror is apps/pi-extension/plan-view-config.test.ts.
+ */
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { startPlannotatorServer } from "./index";
+
+const MINIMAL_HTML = "<html><body>Plannotator</body></html>";
+const KEYS = ["PLANNOTATOR_DATA_DIR", "PLANNOTATOR_PORT", "PLANNOTATOR_REMOTE", "PLANNOTATOR_AI", "PLANNOTATOR_INBOX_CONNECT", "PLANNOTATOR_UPDATE_CHECK"] as const;
+const saved: Record<string, string | undefined> = {};
+let dataDir: string;
+
+beforeEach(() => {
+  for (const key of KEYS) saved[key] = process.env[key];
+  dataDir = mkdtempSync(join(tmpdir(), "plannotator-plan-view-config-"));
+  process.env.PLANNOTATOR_DATA_DIR = dataDir;
+  process.env.PLANNOTATOR_REMOTE = "0";
+  process.env.PLANNOTATOR_AI = "disabled";
+  process.env.PLANNOTATOR_INBOX_CONNECT = "0";
+  process.env.PLANNOTATOR_UPDATE_CHECK = "0";
+  delete process.env.PLANNOTATOR_PORT;
+});
+
+afterEach(() => {
+  for (const key of KEYS) {
+    if (saved[key] === undefined) delete process.env[key];
+    else process.env[key] = saved[key];
+  }
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+const configPath = () => join(dataDir, "config.json");
+const start = () => startPlannotatorServer({ plan: "# Plan", origin: "claude-code", htmlContent: MINIMAL_HTML });
+const served = async (url: string) =>
+  ((await (await fetch(`${url}/api/plan`)).json()) as { serverConfig: Record<string, unknown> }).serverConfig.planView;
+
+describe("planView on the Bun plan server", () => {
+  test("a known view is served; a typo is left out", async () => {
+    writeFileSync(configPath(), JSON.stringify({ planView: "wide" }));
+    const server = await start();
+    try {
+      expect(await served(server.url)).toBe("wide");
+      writeFileSync(configPath(), JSON.stringify({ planView: "Wide" }));
+      expect(await served(server.url)).toBeUndefined();
+    } finally {
+      server.stop();
+    }
+  });
+
+  test("POST /api/config never writes it", async () => {
+    writeFileSync(configPath(), JSON.stringify({ planView: "wide" }));
+    const server = await start();
+    try {
+      const res = await fetch(`${server.url}/api/config`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: new URL(server.url).origin },
+        body: JSON.stringify({ planView: "edit", displayName: "Reviewer" }),
+      });
+      expect(res.status).toBe(200);
+      const file = JSON.parse(readFileSync(configPath(), "utf-8"));
+      expect(file.planView).toBe("wide");
+      expect(file.displayName).toBe("Reviewer");
+    } finally {
+      server.stop();
+    }
+  });
+});

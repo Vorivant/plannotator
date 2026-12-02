@@ -171,6 +171,12 @@ To open every annotate session in the same view, set `annotateView` to `"focus"`
 { "annotateView": "focus" }
 ```
 
+Plan reviews have their own key, `planView`, with the same values and the same rules. `annotateView` does not change plan reviews, and `planView` does not change annotate sessions, so you can set both:
+
+```json
+{ "planView": "wide", "annotateView": "focus" }
+```
+
 You can customize the messages Plannotator sends to the agent when you approve, deny, or annotate plans and documents. See the [custom feedback guide](/docs/guides/custom-feedback/) for the full config shape, template variables, and runtime-specific overrides.
 
 ## Remote mode

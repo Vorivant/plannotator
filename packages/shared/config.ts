@@ -282,6 +282,12 @@ export interface PlannotatorConfig {
    */
   annotateView?: AnnotateView;
   /**
+   * The view a plan review opens in, with annotateView's values and rules:
+   * "wide", "focus" or "edit". The two keys are independent: annotateView
+   * never applies to plan review, and planView never to annotate.
+   */
+  planView?: AnnotateView;
+  /**
    * Durably archive every submitted review under ~/.plannotator/feedback/
    * (or PLANNOTATOR_DATA_DIR): one append-only JSONL record per submission
    * plus a markdown sidecar for the ones that carry content. NOTE: this
@@ -1934,6 +1940,7 @@ export function getServerConfig(
   agentTerminalDefaultAgent?: string;
   agentSwitch?: AgentSwitchConfigValue;
   annotateView?: AnnotateView;
+  planView?: AnnotateView;
   autoUpdate: boolean;
   autoUpdateEnv?: boolean;
   updateCheck: boolean;
@@ -1953,6 +1960,7 @@ export function getServerConfig(
   const agentToolEnv = parseAgentToolEnv();
   const agentToolHost = agentToolHostOf(agentToolIntegration);
   const annotateView = parseAnnotateView(cfg.annotateView);
+  const planView = parseAnnotateView(cfg.planView);
   return {
     displayName: cfg.displayName,
     diffOptions: cfg.diffOptions,
@@ -1978,6 +1986,7 @@ export function getServerConfig(
     ...agentSwitchAdvert(cfg.agentSwitch),
     // Only a known view is advertised; a typo leaves the page on today's default.
     ...(annotateView !== undefined && { annotateView }),
+    ...(planView !== undefined && { planView }),
     // Always explicit (the config-file value, default false) so a stale
     // cookie can never show the toggle on while the config says off.
     // autoUpdateEnv carries PLANNOTATOR_AUTO_UPDATE when it overrides the file.

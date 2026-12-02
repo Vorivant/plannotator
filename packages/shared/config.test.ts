@@ -278,6 +278,45 @@ describe("annotateView (the view an annotate session opens in)", () => {
   });
 });
 
+describe("planView (the view a plan review opens in)", () => {
+  const originalDataDir = process.env.PLANNOTATOR_DATA_DIR;
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), "plannotator-config-plan-view-"));
+    process.env.PLANNOTATOR_DATA_DIR = tempDir;
+  });
+
+  afterEach(() => {
+    if (originalDataDir !== undefined) process.env.PLANNOTATOR_DATA_DIR = originalDataDir;
+    else delete process.env.PLANNOTATOR_DATA_DIR;
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  const advertised = (config: Record<string, unknown>) => {
+    writeFileSync(join(tempDir, "config.json"), JSON.stringify(config));
+    return getServerConfig(null);
+  };
+
+  test("each of the toolbar's three views is served to the page as written", () => {
+    expect(advertised({ planView: "wide" }).planView).toBe("wide");
+    expect(advertised({ planView: "focus" }).planView).toBe("focus");
+    expect(advertised({ planView: "edit" }).planView).toBe("edit");
+  });
+
+  test("a value the toolbar does not offer is left out, so the page keeps today's default", () => {
+    for (const raw of ["Wide", " wide", "zen", "", 1, true, null, ["wide"], { view: "wide" }]) {
+      expect("planView" in advertised({ planView: raw })).toBe(false);
+    }
+  });
+
+  test("planView and annotateView never stand in for each other", () => {
+    expect("planView" in advertised({ annotateView: "wide" })).toBe(false);
+    expect("annotateView" in advertised({ planView: "wide" })).toBe(false);
+    expect(advertised({ annotateView: "edit", planView: "focus" })).toMatchObject({ annotateView: "edit", planView: "focus" });
+  });
+});
+
 describe("parseReviewAnalysisConfig", () => {
   test("accepts independent boolean analysis flags", () => {
     expect(parseReviewAnalysisConfig({ semanticDiff: false })).toEqual({ semanticDiff: false });

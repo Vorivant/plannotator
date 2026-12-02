@@ -68,24 +68,27 @@ export function resolveWideModeExitLayout(
   };
 }
 
-/** The views an annotate session can open in (config.json `annotateView`). */
+/**
+ * The views an annotate session or a plan review can open in (config.json
+ * `annotateView` and `planView`).
+ */
 export type AnnotateOpenView = WideModeType | 'edit';
 
 /**
- * Narrow serverConfig's `annotateView` to a view the toolbar offers; anything
- * else (unset, a typo, another type) is null, today's default.
+ * Narrow serverConfig's `annotateView` (or `planView`) to a view the toolbar
+ * offers; anything else (unset, a typo, another type) is null, today's default.
  */
 export function parseAnnotateOpenView(value: unknown): AnnotateOpenView | null {
   return parseAnnotateView(value) ?? null;
 }
 
 /**
- * The view to open an annotate session in, or null for today's default
- * (panels as they are, not editing). A configured view the toolbar does not
- * offer for this document falls back to null, silently: the toolbar hidden
- * (HTML, a compact touch layout, archive, plan diff, no document yet), Wide
- * or Focus where the view switch is off, Edit where the document cannot be
- * edited.
+ * The view to open an annotate session or a plan review in, or null for
+ * today's default (panels as they are, not editing). A configured view the
+ * toolbar does not offer for this document falls back to null, silently: the
+ * toolbar hidden (HTML, a compact touch layout, archive, plan diff, no
+ * document yet), Wide or Focus where the view switch is off, Edit where the
+ * document cannot be edited.
  */
 export function resolveAnnotateOpenView(
   configured: AnnotateOpenView | null | undefined,
