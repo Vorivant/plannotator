@@ -1,12 +1,15 @@
 # Releases of this fork (Vorivant/plannotator). See FORK.md.
 #
-# Push an annotated tag `fork-vX.Y.Z` on the commit to release, after the 12
-# version files say X.Y.Z (scripts/check-release-version.mjs). This job builds
-# the plannotator binaries the way release.yml's build job does and publishes
-# them, with their .sha256 files, as release vX.Y.Z of this repository: what
-# the fork's install scripts download and its update check reads. The tag's
-# message becomes the release notes (a "## What's New in vX.Y.Z" section is
-# what the app shows as "What's new").
+# Two ways to start it, both on a commit whose 12 version files say X.Y.Z
+# (scripts/check-release-version.mjs):
+#   - Run workflow (Actions tab, "Fork release", on main): releases the version
+#     in package.json, with the notes in .github/fork-release-notes/vX.Y.Z.md.
+#   - Pushing an annotated tag `fork-vX.Y.Z`: its message becomes the notes.
+# Either way this job builds the plannotator binaries the way release.yml's
+# build job does and publishes them, with their .sha256 files, as release
+# vX.Y.Z of this repository: what the fork's install scripts download and its
+# update check reads. The notes' "## What's New in vX.Y.Z" section is what the
+# app shows as "What's new". A version that already has a release stops here.
 #
 # The vX.Y.Z tag is created with this workflow's own token, so it starts no
 # other workflow: release.yml (upstream's pipeline: npm, provenance, SBOM) and
@@ -18,6 +21,7 @@ on:
   push:
     tags:
       - 'fork-v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -53,11 +57,27 @@ jobs:
         id: version
         shell: bash
         env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version="${TAG#fork-v}"
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            if [[ "$REF" != "refs/heads/${DEFAULT_BRANCH}" ]]; then
+              echo "::error::Run it on ${DEFAULT_BRANCH}." >&2
+              exit 1
+            fi
+            version="$(node -p "require('./package.json').version")"
+          else
+            version="${TAG#fork-v}"
+          fi
           node scripts/check-release-version.mjs --tag "v${version}"
+          if gh release view "v${version}" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Release v${version} already exists. Bump the version files first." >&2
+            exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
@@ -72,8 +92,10 @@ jobs:
           bun run build:hook
 
       # Without the release mark release.yml compiles in: that mark turns on
-      # the anonymous daily ping to upstream's ping.plannotator.ai, and this
-      # fork's builds never send it (packages/shared/daily-ping.ts).
+      # the anonymous daily ping to upstream's ping.plannotator.ai, the "Star
+      # the repo" ask and the launch dialog read from plannotator.ai, and this
+      # fork's builds do none of them (packages/shared/daily-ping.ts,
+      # star-ask.ts, launch-switch.ts).
       - name: Compile binaries
         shell: bash
         env:
@@ -122,12 +144,18 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "+refs/tags/${TAG}:refs/tags/${TAG}"
-          git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP SIGNATURE-----$/,$d' > notes.md
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            notes_file=".github/fork-release-notes/v${VERSION}.md"
+            if [[ -f "$notes_file" ]]; then cp "$notes_file" notes.md; else : > notes.md; fi
+          else
+            git fetch --no-tags --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "+refs/tags/${TAG}:refs/tags/${TAG}"
+            git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP SIGNATURE-----$/,$d' > notes.md
+          fi
           if ! grep -q '[^[:space:]]' notes.md; then
             printf "## What's New in v%s\n\nA release of the Vorivant/plannotator fork.\n" "$VERSION" > notes.md
           fi

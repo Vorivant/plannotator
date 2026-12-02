@@ -38,17 +38,17 @@ The update check reads this fork's releases, and Update now (or running the inst
 
 Differences from upstream's builds:
 
-- No anonymous daily usage ping: fork builds are not marked as upstream releases, so they never send to upstream's ping server.
+- Fork builds are not marked as upstream releases, so they send no anonymous daily usage ping to upstream's ping server, never ask you to star the repository, and fetch no launch announcements from plannotator.ai.
 - No signed build provenance: `--verify-attestation` (or `verifyAttestation` in config.json) refuses fork releases.
-- Docs, the website and the star request still describe and link upstream.
+- Docs and the website still describe and link upstream.
 
 ## Releasing
 
 Releases are built by GitHub Actions (`.github/workflows/fork-release.yml`), which must be turned on for this repository once (the Actions tab).
 
-1. Bump the version in the 12 version files (listed in `scripts/check-release-version.mjs`) to a number above both this fork's last release and upstream's version, and check them with `node scripts/check-release-version.mjs --tag vX.Y.Z`. Merge that to `main`.
-2. Push an annotated tag `fork-vX.Y.Z` on that commit. Its message becomes the release notes; start them with `## What's New in vX.Y.Z` so the app's "What's new" shows them.
-3. The workflow builds the six binaries with their `.sha256` files, checks them, and publishes release `vX.Y.Z` here. Installs and updates pick it up from then on.
+1. Bump the version in the 12 version files (listed in `scripts/check-release-version.mjs`) to a number above both this fork's last release and upstream's version, and check them with `node scripts/check-release-version.mjs --tag vX.Y.Z`. Add the release notes as `.github/fork-release-notes/vX.Y.Z.md`, starting with `## What's New in vX.Y.Z` so the app's "What's new" shows them. Merge that to `main`.
+2. Start the release: on the Actions tab, open **Fork release**, press **Run workflow** and run it on `main`. (Pushing an annotated tag `fork-vX.Y.Z` on that commit does the same, with the tag's message as the notes.)
+3. The workflow builds the six binaries with their `.sha256` files, checks them, and publishes release `vX.Y.Z` here. Installs and updates pick it up from then on. A version that already has a release is refused, so bump first.
 
 Never push a `v*` tag by hand: that would start upstream's release pipeline (`release.yml`).
 
