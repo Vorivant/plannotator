@@ -96,7 +96,7 @@ export const SITE_GUARDS = [
 export const KNOWN_TOP = [
   'apps', 'packages', 'scripts', 'tests', 'build', 'docs', 'adr', 'spec', 'bin', 'patches', 'vendor', '.github', '.agents',
   '.claude-plugin', '.factory-plugin', '.product', '.adr-dir', '.gitignore', '.gitattributes', '.gitleaks.toml', '.semgrep.yml', '.semgrepignore',
-  'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'README.md', 'SECURITY.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'bun.lock', 'bunfig.toml',
+  'AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'FORK.md', 'README.md', 'SECURITY.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'bun.lock', 'bunfig.toml',
   'openpackage.yml', 'package.json',
 ];
 
@@ -318,6 +318,7 @@ export const JOB_MAP: Record<string, Record<string, string>> = {
   'dast.yml': { 'passive-baseline': 'no-pr' },
   'deploy.yml': { 'detect-changes': 'no-pr', 'site-lane': 'no-pr', 'deploy-marketing': 'no-pr', 'deploy-portal': 'no-pr', 'deploy-paste': 'no-pr', 'deploy-waitlist': 'no-pr' },
   'guides-show-deploy.yml': { publish: 'no-pr' },
+  'fork-release.yml': { release: 'no-pr' },
   'snapshots-sign-check.yml': { 'sign-and-notarize': 'no-pr' },
 };
 

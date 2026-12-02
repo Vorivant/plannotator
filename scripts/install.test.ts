@@ -144,7 +144,7 @@ describe("install.sh", () => {
     // Answers persist to the data dir and silent re-runs reuse them.
     expect(script).toContain('PREFS_FILE="$_config_dir/install-prefs"');
     // Extras install is delegated to the skills CLI with the terminal attached.
-    expect(script).toContain("npx skills add backnotprop/plannotator/apps/skills/extra --global < /dev/tty");
+    expect(script).toContain("npx skills add Vorivant/plannotator/apps/skills/extra --global < /dev/tty");
     // Flip pass unlocks INSTALLED copies only (repo sources always stay
     // locked) and flips the Codex sidecar to match.
     expect(script).toContain("grep -v '^disable-model-invocation: true$'");
@@ -268,7 +268,7 @@ describe("install.sh", () => {
 
   test("suggests installing extras via npx skills add", () => {
     expect(script).toContain("Optional skills (compound planning, setup-goal, visual explainer):");
-    expect(script).toContain("npx skills add backnotprop/plannotator/apps/skills/extra --global");
+    expect(script).toContain("npx skills add Vorivant/plannotator/apps/skills/extra --global");
   });
 
   test("no longer installs core skills to ~/.codex/skills", () => {
@@ -688,7 +688,7 @@ describe("install.ps1", () => {
 
   test("suggests installing extras via npx skills add", () => {
     expect(script).toContain("Optional skills (compound planning, setup-goal, visual explainer):");
-    expect(script).toContain("npx skills add backnotprop/plannotator/apps/skills/extra --global");
+    expect(script).toContain("npx skills add Vorivant/plannotator/apps/skills/extra --global");
   });
 
   test("Pi extension update keeps no settings.json package-skills filter", () => {
@@ -998,7 +998,7 @@ describe("install.cmd", () => {
 
   test("suggests installing extras via npx skills add", () => {
     expect(script).toContain("Optional skills");
-    expect(script).toContain("npx skills add backnotprop/plannotator/apps/skills/extra --global");
+    expect(script).toContain("npx skills add Vorivant/plannotator/apps/skills/extra --global");
   });
 
   test("Gemini settings merge uses || idiom (issue #506 regression)", () => {
@@ -1378,12 +1378,14 @@ describe("install shared behavior", () => {
       "apps/marketing/src/content/docs/getting-started/installation.md",
       "apps/marketing/src/content/docs/guides/claude-code.md",
     ];
-    const command = "npx skills add backnotprop/plannotator/apps/skills/extra";
+    // The scripts name this fork (Vorivant/plannotator); the docs, upstream.
+    const command = /npx skills add (?:Vorivant|backnotprop)\/plannotator\/apps\/skills\/extra/g;
+    const globalCommand = /npx skills add (?:Vorivant|backnotprop)\/plannotator\/apps\/skills\/extra --global/g;
 
     for (const file of files) {
       const contents = readFileSync(join(scriptsDir, "..", file), "utf-8").replace(/\r\n?/g, "\n");
-      const commandCount = contents.split(command).length - 1;
-      const globalCommandCount = contents.split(`${command} --global`).length - 1;
+      const commandCount = contents.match(command)?.length ?? 0;
+      const globalCommandCount = contents.match(globalCommand)?.length ?? 0;
       expect(commandCount, `${file} should contain an extras install command`).toBeGreaterThan(0);
       expect(globalCommandCount, `${file} has an extras install command without --global`).toBe(commandCount);
     }
@@ -2384,7 +2386,7 @@ case "$url" in
     if [ -n "$fail" ]; then printf 'partial' > "$out"; echo "curl: ($fail) stub failure" >&2; exit "$fail"; fi ;;
 esac
 case "$url" in
-  https://github.com/*/releases/latest) printf '%s' "\${STUB_LATEST_URL:-https://github.com/backnotprop/plannotator/releases/tag/v99.9.9}" ;;
+  https://github.com/*/releases/latest) printf '%s' "\${STUB_LATEST_URL:-https://github.com/Vorivant/plannotator/releases/tag/v99.9.9}" ;;
   */releases/latest)
     if [ -n "$STUB_API_DOWN" ]; then printf '{"message":"API rate limit exceeded"}\\n403'
     else printf '{"tag_name":"v99.9.9"}\\n200'; fi ;;
@@ -2473,7 +2475,7 @@ describe.skipIf(process.platform === "win32" || !Bun.which("node"))(
   () => {
     const args = ["--non-interactive", "--skip-skills"];
     const binary = "#!/bin/sh\necho plannotator-fixture\n";
-    const REDIRECT_PAGE = "https://github.com/backnotprop/plannotator/releases/latest";
+    const REDIRECT_PAGE = "https://github.com/Vorivant/plannotator/releases/latest";
 
     function run(env: Record<string, string>, extraArgs: string[] = []) {
       const sandbox = setupInstallSandbox({ gh: "pass-all", binary });
@@ -3151,7 +3153,7 @@ function expectOnlySections(out: string, detected: SummaryAgent[]) {
   // Universal sections are unaffected by detection.
   expect(out).toContain("  OPENCODE USERS");
   expect(out).toContain("CLAUDE CODE USERS:");
-  expect(out).toContain("/plugin marketplace add backnotprop/plannotator");
+  expect(out).toContain("/plugin marketplace add Vorivant/plannotator");
   // An undetected agent is represented by absence, never by a nag.
   expect(out).not.toContain("was not detected");
 }
@@ -3471,7 +3473,7 @@ function runPs1SkillsCheckout(git: GitBehavior): { code: number; out: string; ho
 
   const driver = [
     `$ErrorActionPreference = "Stop"`,
-    `$repo = "backnotprop/plannotator"`,
+    `$repo = "Vorivant/plannotator"`,
     `$latestTag = "v9.9.9"`,
     `$skipSkillsResolved = $false`,
     `$skipKiroResolved = $true`,
@@ -4178,7 +4180,7 @@ const MISSING_MARKETPLACE =
 const MANUAL_PLUGIN_COMMANDS =
   "  claude plugin marketplace update plannotator\n  claude plugin update plannotator@plannotator --scope user\n";
 const READD_PLUGIN_COMMANDS =
-  "  claude plugin marketplace add backnotprop/plannotator\n  claude plugin update plannotator@plannotator --scope user\n";
+  "  claude plugin marketplace add Vorivant/plannotator\n  claude plugin update plannotator@plannotator --scope user\n";
 
 // The companion plugin plannotator-run (apps/hook-run): installed or updated
 // after the plugin, only on Claude Code 2.1.326 or later, and silently: no
@@ -4271,7 +4273,7 @@ describe.skipIf(process.platform === "win32" || !Bun.which("node"))(
       );
       expect(out).toContain("The Claude Code plugin was updated to 0.28.11. Restart Claude Code to load it.");
       // An installed plugin needs neither install instructions nor manual commands.
-      expect(out).not.toContain("/plugin marketplace add backnotprop/plannotator");
+      expect(out).not.toContain("/plugin marketplace add Vorivant/plannotator");
       expect(out).not.toContain(MANUAL_PLUGIN_COMMANDS);
     });
 
@@ -4329,7 +4331,7 @@ describe.skipIf(process.platform === "win32" || !Bun.which("node"))(
         expect(code).toBe(0);
         expect(s.calls()).toEqual([]);
         expect(out).not.toMatch(/^Claude Code plugin:/m);
-        expect(out).toContain("/plugin marketplace add backnotprop/plannotator");
+        expect(out).toContain("/plugin marketplace add Vorivant/plannotator");
         expect(out).toContain(
           `Updating the plugin? Run these in a terminal, then restart Claude Code:\n${MANUAL_PLUGIN_COMMANDS}`,
         );

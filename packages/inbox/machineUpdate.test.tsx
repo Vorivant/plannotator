@@ -119,7 +119,7 @@ test.skipIf(!hasDom)('asleep sends nothing, not even a read: a machine that is n
 });
 
 test.skipIf(!hasDom)('an install that finished with the binary unchanged tells the person and offers Try Again, never Update again', async () => {
-  answer = { current: '0.28.46', log: '~/.plannotator/update.log', command: 'curl -fsSL https://plannotator.ai/install.sh | bash', failure: { exit_code: 0, unchanged: true } };
+  answer = { current: '0.28.46', log: '~/.plannotator/update.log', command: 'curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash', failure: { exit_code: 0, unchanged: true } };
   await dialog(view('failed'));
   const unchanged = document.querySelector('[data-dialog="machine-update-unchanged"]')?.textContent;
   expect(unchanged).toContain('still on 0.28.46');
@@ -127,7 +127,7 @@ test.skipIf(!hasDom)('an install that finished with the binary unchanged tells t
   expect(unchanged).toContain("The update didn't install on Studio");
   expect(unchanged).not.toContain('finished');
   expect(button('Update now')).toBeNull();
-  expect(commands()).toEqual(['~/.plannotator/update.log', 'curl -fsSL https://plannotator.ai/install.sh | bash']);
+  expect(commands()).toEqual(['~/.plannotator/update.log', 'curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash']);
   await act(async () => button('Try Again')!.click());
   expect(starts()).toHaveLength(1);
 });
@@ -207,9 +207,9 @@ test.skipIf(!hasDom)('a press that machine answers up to date: the word has gone
 });
 
 test.skipIf(!hasDom)('a copy the script does not own: the install command, from what that machine read', async () => {
-  answer = { current: '0.28.46', command: 'irm https://plannotator.ai/install.ps1 | iex' };
+  answer = { current: '0.28.46', command: 'irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1 | iex' };
   await dialog(view('behind', { self_update: false }));
-  expect(commands()).toEqual(['irm https://plannotator.ai/install.ps1 | iex']);
+  expect(commands()).toEqual(['irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1 | iex']);
 });
 
 test.skipIf(!hasDom)('a copy the script does not own, asleep: no terminal line with nothing under it, and no request', async () => {

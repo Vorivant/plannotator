@@ -1,0 +1,145 @@
+# Releases of this fork (Vorivant/plannotator). See FORK.md.
+#
+# Push an annotated tag `fork-vX.Y.Z` on the commit to release, after the 12
+# version files say X.Y.Z (scripts/check-release-version.mjs). This job builds
+# the plannotator binaries the way release.yml's build job does and publishes
+# them, with their .sha256 files, as release vX.Y.Z of this repository: what
+# the fork's install scripts download and its update check reads. The tag's
+# message becomes the release notes (a "## What's New in vX.Y.Z" section is
+# what the app shows as "What's new").
+#
+# The vX.Y.Z tag is created with this workflow's own token, so it starts no
+# other workflow: release.yml (upstream's pipeline: npm, provenance, SBOM) and
+# guides-show-deploy.yml never run for a fork release. Never push a v* tag by
+# hand here.
+name: Fork release
+
+on:
+  push:
+    tags:
+      - 'fork-v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository != 'backnotprop/plannotator'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install Bun 1.4.4 (authenticated download)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-install-bun.sh 1.4.4
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+          no-cache: true
+
+      - name: Check the version
+        id: version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#fork-v}"
+          node scripts/check-release-version.mjs --tag "v${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # No build:viewer-pin: guides.show only publishes upstream's viewers, so
+      # the binaries keep the fallback pin `bun install` writes (a viewer
+      # already published there).
+      - name: Build UI
+        run: |
+          bun run build:review
+          bun run build:hook
+
+      # Without the release mark release.yml compiles in: that mark turns on
+      # the anonymous daily ping to upstream's ping.plannotator.ai, and this
+      # fork's builds never send it (packages/shared/daily-ping.ts).
+      - name: Compile binaries
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          compile() {
+            bun build apps/hook/server/index.ts --compile --no-compile-autoload-bunfig --target="$1" \
+              --define "__CLI_VERSION__=\"$VERSION\"" --outfile "$2"
+            sha256sum "$2" > "$2.sha256"
+          }
+          compile bun-darwin-arm64 plannotator-darwin-arm64
+          compile bun-darwin-x64 plannotator-darwin-x64
+          compile bun-linux-x64-baseline plannotator-linux-x64
+          compile bun-linux-arm64 plannotator-linux-arm64
+          compile bun-windows-x64-baseline plannotator-win32-x64.exe
+          compile bun-windows-arm64 plannotator-win32-arm64.exe
+
+      - name: Gate - Bun runtime trust in every binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          binaries=()
+          for f in plannotator-*; do
+            [[ "$f" == *.sha256 ]] || binaries+=("$f")
+          done
+          if (( ${#binaries[@]} != 6 )); then
+            echo "FAIL: expected 6 binaries, found ${#binaries[@]}" >&2
+            exit 1
+          fi
+          bun scripts/check-bun-runtime-trust.ts "${binaries[@]}"
+
+      - name: Smoke - the Linux binary runs and reports the version
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          chmod +x plannotator-linux-x64
+          reported="$(./plannotator-linux-x64 --version)"
+          echo "plannotator --version: ${reported}"
+          [[ "$reported" == *"$VERSION"* ]]
+          sha256sum --check plannotator-*.sha256
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "+refs/tags/${TAG}:refs/tags/${TAG}"
+          git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP SIGNATURE-----$/,$d' > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            printf "## What's New in v%s\n\nA release of the Vorivant/plannotator fork.\n" "$VERSION" > notes.md
+          fi
+          gh release create "v${VERSION}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "v${VERSION}" \
+            --notes-file notes.md \
+            --latest \
+            plannotator-darwin-arm64 plannotator-darwin-arm64.sha256 \
+            plannotator-darwin-x64 plannotator-darwin-x64.sha256 \
+            plannotator-linux-x64 plannotator-linux-x64.sha256 \
+            plannotator-linux-arm64 plannotator-linux-arm64.sha256 \
+            plannotator-win32-x64.exe plannotator-win32-x64.exe.sha256 \
+            plannotator-win32-arm64.exe plannotator-win32-arm64.exe.sha256

@@ -9,8 +9,8 @@ import { requestUpdateNow } from '../utils/updateNotice';
 function fallbackCommand(origin?: Origin | null, isWSL = false): string {
   if (origin === 'pi') return 'pi update --extensions';
   return isWindows && !isWSL
-    ? 'irm https://plannotator.ai/install.ps1 | iex'
-    : 'curl -fsSL https://plannotator.ai/install.sh | bash';
+    ? 'irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1 | iex'
+    : 'curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash';
 }
 
 /** "Oct 26, 9:14 AM", from the server's ISO time. */
@@ -66,7 +66,7 @@ export const MenuVersionSection: React.FC<MenuVersionSectionProps> = ({
     <div className="px-3 py-2 space-y-2" data-menu-version="">
       <div className="flex items-center justify-between gap-3">
         <a
-          href="https://github.com/backnotprop/plannotator"
+          href="https://github.com/Vorivant/plannotator"
           target="_blank"
           rel="noopener noreferrer"
           onClick={closeMenu}
@@ -87,7 +87,7 @@ export const MenuVersionSection: React.FC<MenuVersionSectionProps> = ({
             </>
           )}
           <a
-            href={hasUpdate ? updateInfo!.releaseUrl : 'https://github.com/backnotprop/plannotator/releases'}
+            href={hasUpdate ? updateInfo!.releaseUrl : 'https://github.com/Vorivant/plannotator/releases'}
             target="_blank"
             rel="noopener noreferrer"
             onClick={closeMenu}

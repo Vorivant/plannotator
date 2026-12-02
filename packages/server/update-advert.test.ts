@@ -90,7 +90,7 @@ describe("updateAvailable on the payloads", () => {
     try {
       const advert = (await planPayload(server.url)).updateAvailable as Record<string, string>;
       expect(advert.action).toBe("opencode");
-      expect(advert.command).toContain("plannotator.ai/install");
+      expect(advert.command).toContain("Vorivant/plannotator/main/scripts/install");
     } finally {
       server.stop();
     }
@@ -235,7 +235,7 @@ describe("updateCheckFailing on the payloads (checking has failed for hours)", (
     const annotate = await startAnnotateServer({ markdown: "# T", filePath: join(dataDir, "t.md"), htmlContent: MINIMAL_HTML, origin: "claude-code" });
     const review = await startReviewServer({ rawPatch: PATCH, gitRef: "HEAD", htmlContent: MINIMAL_HTML, origin: "claude-code" });
     try {
-      const expected = { since: new Date(since).toISOString(), error: "release page didn't answer as expected", command: expect.stringContaining("plannotator.ai/install.") };
+      const expected = { since: new Date(since).toISOString(), error: "release page didn't answer as expected", command: expect.stringContaining("Vorivant/plannotator/main/scripts/install.") };
       for (const url of [plan.url, annotate.url]) {
         const payload = await planPayload(url);
         expect(payload.updateCheckFailing).toMatchObject(expected);

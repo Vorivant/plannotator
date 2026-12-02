@@ -478,7 +478,7 @@ describe.skipIf(process.platform === "win32" || !REAL_CURL || !BASH)("install.sh
       const r = await runInstallSh(server, { PLANNOTATOR_RELEASE_DOWNLOAD_URL: refused });
       expect(r.code).toBe(0);
       expect(r.installed.equals(BINARY)).toBe(true);
-      expect(r.curlCalls.some((call) => call.includes("https://github.com/backnotprop/plannotator/releases/download/v99.9.9/"))).toBe(true);
+      expect(r.curlCalls.some((call) => call.includes("https://github.com/Vorivant/plannotator/releases/download/v99.9.9/"))).toBe(true);
       expect(r.curlCalls.some((call) => call.includes("mirror.example") || call.includes("ftp://"))).toBe(false);
     }
   }, 90_000);

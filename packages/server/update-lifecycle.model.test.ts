@@ -314,16 +314,16 @@ function startGitHub(real: Real) {
     hostname: "127.0.0.1",
     fetch: (req) => {
       const path = new URL(req.url).pathname;
-      if (path === "/backnotprop/plannotator/releases/latest") {
+      if (path === "/Vorivant/plannotator/releases/latest") {
         real.pageRequests++;
         if (!real.explicit) real.pageTimes.push(real.clock);
         if (!real.checksOn && !real.explicit) real.offRequests++;
         return new Response(null, {
           status: 302,
-          headers: { location: `http://127.0.0.1:${real.gh.port}/backnotprop/plannotator/releases/tag/v${ver(real.github.published)}` },
+          headers: { location: `http://127.0.0.1:${real.gh.port}/Vorivant/plannotator/releases/tag/v${ver(real.github.published)}` },
         });
       }
-      const tag = /^\/api\/repos\/backnotprop\/plannotator\/releases\/tags\/v0\.30\.(\d+)$/.exec(path);
+      const tag = /^\/api\/repos\/Vorivant\/plannotator\/releases\/tags\/v0\.30\.(\d+)$/.exec(path);
       if (tag) {
         const v = Number(tag[1]);
         real.tagRequests[v] = (real.tagRequests[v] ?? 0) + 1;
@@ -363,9 +363,9 @@ function track<T>(real: Real, job: Promise<T>): Promise<T> {
 
 const sources = (real: Real) => ({
   fetchReleasePage: (): Promise<FetchReleaseResult> =>
-    track(real, fetchLatestFromPage(`http://127.0.0.1:${real.gh.port}/backnotprop/plannotator/releases/latest`, netFetch(real))),
+    track(real, fetchLatestFromPage(`http://127.0.0.1:${real.gh.port}/Vorivant/plannotator/releases/latest`, netFetch(real))),
   fetchRelease: (): Promise<FetchReleaseResult> =>
-    track(real, fetchLatestRelease(`http://127.0.0.1:${real.gh.port}/api/repos/backnotprop/plannotator/releases/latest`, netFetch(real))),
+    track(real, fetchLatestRelease(`http://127.0.0.1:${real.gh.port}/api/repos/Vorivant/plannotator/releases/latest`, netFetch(real))),
 });
 
 /** Wait until every request the real code started has answered and its follow-ups ran. */

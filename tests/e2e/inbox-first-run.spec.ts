@@ -238,7 +238,7 @@ test('plugin missing: Claude Code\'s install command to copy; once the plugin is
   await shoot(page, 'missing');
 
   await hero(page).getByRole('button', { name: 'Copy' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin marketplace add backnotprop/plannotator\nclaude plugin install plannotator@plannotator');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('claude plugin marketplace add Vorivant/plannotator\nclaude plugin install plannotator@plannotator');
   // The person runs it in a terminal: Claude Code's settings now enable the plugin. Back in the window, it moves on.
   claudePlugin({ home: c.home, bin: c.bin, binary });
   await expect

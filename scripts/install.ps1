@@ -63,7 +63,7 @@ if ($env:PLANNOTATOR_MINIMAL -match '^(1|true|yes)$') {
 if ($Minimal) { $minimalResolved = $true }
 if ($NoMinimal) { $minimalResolved = $false }
 
-$repo = "backnotprop/plannotator"
+$repo = "Vorivant/plannotator"
 $installDir = "$env:LOCALAPPDATA\plannotator"
 $targetExe = "$installDir\plannotator.exe"
 
@@ -1228,7 +1228,7 @@ function Write-ClaudePluginManualUpdate {
 }
 
 function Write-ClaudePluginMarketplaceReadd {
-    Write-Host "  claude plugin marketplace add backnotprop/plannotator"
+    Write-Host "  claude plugin marketplace add Vorivant/plannotator"
     Write-Host "  claude plugin update $claudePluginId --scope user"
 }
 
@@ -2077,12 +2077,12 @@ if ($runWizard -or $Extras -or $NoExtras -or $ModelInvocable) {
 if ((-not $skipSkillsResolved) -and ($extrasChoice -eq "yes") -and (-not $extrasPresent)) {
     if ($canPrompt -and (Get-Command npx -ErrorAction SilentlyContinue)) {
         Write-Host "Launching the skills CLI for the extras (pick your agents in its UI)..."
-        npx skills add backnotprop/plannotator/apps/skills/extra --global
+        npx skills add Vorivant/plannotator/apps/skills/extra --global
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "skills CLI did not complete - install later with: npx skills add backnotprop/plannotator/apps/skills/extra --global"
+            Write-Host "skills CLI did not complete - install later with: npx skills add Vorivant/plannotator/apps/skills/extra --global"
         }
     } else {
-        Write-Host "Install the extras with: npx skills add backnotprop/plannotator/apps/skills/extra --global"
+        Write-Host "Install the extras with: npx skills add Vorivant/plannotator/apps/skills/extra --global"
     }
 }
 
@@ -3046,7 +3046,7 @@ switch ($claudePluginState) {
     }
     default {
         Write-Host "Install the Claude Code plugin:"
-        Write-Host "  /plugin marketplace add backnotprop/plannotator"
+        Write-Host "  /plugin marketplace add Vorivant/plannotator"
         Write-Host "  /plugin install plannotator@plannotator"
         Write-Host ""
         Write-Host "Updating the plugin? Run these in a terminal, then restart Claude Code:"
@@ -3065,7 +3065,7 @@ if ($skipSkillsResolved) {
 if ((-not $skipSkillsResolved) -and ($extrasChoice -ne "yes")) {
     Write-Host ""
     Write-Host "Optional skills (compound planning, setup-goal, visual explainer):"
-    Write-Host "  npx skills add backnotprop/plannotator/apps/skills/extra --global"
+    Write-Host "  npx skills add Vorivant/plannotator/apps/skills/extra --global"
 }
 
 # Warn if plannotator is configured in both settings.json hooks AND the plugin (causes double execution)

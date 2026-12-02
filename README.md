@@ -2,6 +2,8 @@
   <img src=".github/assets/banner.webp" alt="Plannotator" width="640" />
 </p>
 
+> **This is the Vorivant fork of [Plannotator](https://github.com/backnotprop/plannotator).** It installs and updates from this repository's own releases. See [FORK.md](FORK.md) for how to install it and what it adds.
+
 
 
 <p align="center">

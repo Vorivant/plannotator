@@ -2639,7 +2639,7 @@ describe("linked machines through the forward, over the tailnet", () => {
       // What this window shows of that machine is only what it picked by name: no URL and no command from there.
       const details = (await (await fetch(`${base}${route}`)).json()) as Json;
       expect(Object.keys(details).sort()).toEqual(["command", "current", "failure", "log", "open_reviews", "platform", "update"]);
-      expect(details.command).toContain("plannotator.ai/install");
+      expect(details.command).toContain("Vorivant/plannotator/main/scripts/install");
       // An encoded name is not a way around the forward's refusal.
       expect((await fetch(`${base}/api/inbox/m/${mini}/%75pdate`)).status).toBe(404);
       void b;
@@ -2704,7 +2704,7 @@ describe("linked machines through the forward, over the tailnet", () => {
       await waitFor("updating on this window", async () => (await row())?.update?.phase === "updating");
       // The remembered flags reach the command this window shows.
       writeFileSync(join(home, ".plannotator", "install-flags.json"), JSON.stringify({ flags: ["skip-gemini"] }));
-      expect(((await (await fetch(`${base}${route}`)).json()) as Json).command).toBe("curl -fsSL https://plannotator.ai/install.sh | bash -s -- --skip-gemini");
+      expect(((await (await fetch(`${base}${route}`)).json()) as Json).command).toBe("curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash -s -- --skip-gemini");
       // The second press, from another tab, joins it.
       const again = await fetch(`${base}${route}`, { method: "POST", body: JSON.stringify({ serverSession: await w.sessionOf(w.a.port) }) });
       expect(await again.json()).toEqual({ ok: true, outcome: "joined" });
@@ -2780,7 +2780,7 @@ describe("linked machines through the forward, over the tailnet", () => {
       await waitFor("the machine online and behind this one", async () => (await row())?.update?.phase === "behind");
       const details = await (await fetch(route)).text();
       expect(details).not.toContain("evil");
-      expect(JSON.parse(details).command).toBe("curl -fsSL https://plannotator.ai/install.sh | bash");
+      expect(JSON.parse(details).command).toBe("curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash");
       const session = ((await (await fetch(`${base}/api/inbox/health`)).json()) as Json).serverSession as string;
       const pressed = await fetch(route, { method: "POST", body: JSON.stringify({ serverSession: session }) });
       expect(pressed.status).toBe(409);
