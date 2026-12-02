@@ -324,7 +324,12 @@ jobs:
         #     under test expects to find in apps/skills/
         # A missing or mismatched release asset surfaces as a curl 404
         # in this step with no obvious connection to the test's purpose.
-        run: scripts\install.cmd v0.17.1 --skip-attestation
+        #
+        # This fork's installers download from this fork's releases, which
+        # start at v0.29.13 (it has no v0.17.1), so its download steps pin
+        # v0.29.13. The attestation pre-flight steps keep v0.17.1: they are
+        # refused before any download, for predating signed provenance.
+        run: scripts\install.cmd v0.29.13 --skip-attestation
 
       - name: install.cmd remembered its command-line flags
         shell: pwsh
@@ -412,7 +417,7 @@ jobs:
 
           # Capture the currently-installed binary's hash BEFORE running
           # the rejection test. The earlier Gemini-merge integration step
-          # installed v0.17.1 at this path; we use the captured hash as
+          # installed the pinned release at this path; we use the captured hash as
           # a baseline so we can prove the rejected invocation left it
           # untouched (no wasted download, no overwrite).
           if (-not (Test-Path $installedBinary)) {
@@ -575,7 +580,8 @@ jobs:
 
       - name: Run install.ps1 end-to-end
         shell: pwsh
-        run: .\scripts\install.ps1 v0.17.1 -SkipAttestation
+        # This fork's first release (see the install.cmd job): its installers download from this fork.
+        run: .\scripts\install.ps1 v0.29.13 -SkipAttestation
 
       - name: install.ps1 remembered its command-line switches
         shell: pwsh
@@ -649,7 +655,7 @@ jobs:
           try { [System.IO.File]::Delete($exe) } catch { $locked = $true }
           if (-not $locked) { throw "Deleting the running exe succeeded, so this step does not cover the locked case" }
 
-          .\scripts\install.ps1 v0.17.1 -SkipAttestation
+          .\scripts\install.ps1 v0.29.13 -SkipAttestation
           if (-not (Test-Path $exe)) { throw "plannotator.exe missing after reinstalling over a running binary" }
           if ($proc.HasExited) { throw "the running plannotator.exe died during the reinstall" }
           $aside = @(Get-ChildItem -Path $installDir -Filter "plannotator.exe.old*" -File | Where-Object { $_.Name -ne (Split-Path $sentinel -Leaf) })
@@ -659,7 +665,7 @@ jobs:
           Stop-Process -Id $proc.Id -Force
           $proc.WaitForExit()
           Start-Sleep -Seconds 1
-          .\scripts\install.ps1 v0.17.1 -SkipAttestation
+          .\scripts\install.ps1 v0.29.13 -SkipAttestation
           $left = @(Get-ChildItem -Path $installDir -Filter "plannotator.exe.old*" -File | Where-Object { $_.Name -ne (Split-Path $sentinel -Leaf) })
           if ($left.Count -ne 0) { throw "stale renamed-aside exe not swept: $($left.Name -join ', ')" }
           if (-not (Test-Path $sentinel)) { throw "the .old sweep deleted an unrelated file" }
