@@ -144,9 +144,10 @@ describe("favicon surfaces", () => {
     );
 
     // Only the Inbox is installed as an app: its server answers the manifest
-    // and the touch icon (packages/server/inbox-app-icons.ts).
+    // and the touch icon (packages/server/inbox-app-icons.ts). The manifest is
+    // fetched with cookies, so a sign-in proxy in front of the Inbox serves it (#4210).
     const inbox = (await readRepoFile("apps/inbox/index.html")).toString();
-    expect(inbox).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+    expect(inbox).toContain('<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">');
     expect(inbox).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
 
     for (const path of [

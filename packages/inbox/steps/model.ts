@@ -150,9 +150,24 @@ export function stepsButtonMark(list: Pick<InboxStepsWire, 'steps' | 'presence' 
   return null;
 }
 
-/** The list the foot's button shows: one that waits on the person first (that is what they need to see), else the newest. */
+/**
+ * The list the foot's button shows: one that waits on the person first (that is what they need to see), else the
+ * newest whose session is still there, else the newest. A list an ended session left never stands for the thread
+ * while another session's list is live (#4271: work handed to a new session days later).
+ */
 export function stepsButtonList<T extends Pick<InboxStepsWire, 'steps' | 'presence' | 'updated_at'>>(lists: readonly T[], answeredSince: StepsAnsweredSince = nobodyAnswered): T | null {
-  return lists.find((list) => stepsListWaits(list, answeredSince)) ?? lists[0] ?? null;
+  return lists.find((list) => stepsListWaits(list, answeredSince)) ?? lists.find((list) => list.presence !== 'ended') ?? lists[0] ?? null;
+}
+
+/**
+ * The foot panel's order (#4271): the lists of sessions still there first, then those of ended sessions, each in the
+ * server's order (newest first). `folded`: an ended session's list while another session's is live, drawn as its head
+ * alone until the person opens it, so the current list is the one in view. With every session ended, all show open.
+ */
+export function stepsPanelLists<T extends Pick<InboxStepsWire, 'presence'>>(lists: readonly T[]): { list: T; folded: boolean }[] {
+  const live = lists.filter((list) => list.presence !== 'ended');
+  const ended = lists.filter((list) => list.presence === 'ended');
+  return [...live.map((list) => ({ list, folded: false })), ...ended.map((list) => ({ list, folded: live.length > 0 }))];
 }
 
 /**

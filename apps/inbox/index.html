@@ -14,8 +14,11 @@
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
     <!-- Installed as an app (Chrome's Install, Safari's Add to Dock): the Inbox
          server answers both with the large icons of the same favicon style
-         (packages/server/inbox-app-icons.ts). -->
-    <link rel="manifest" href="/manifest.webmanifest">
+         (packages/server/inbox-app-icons.ts). The manifest is fetched with the
+         page's cookies (#4210): without them a sign-in proxy in front of the
+         Inbox (Cloudflare Access, Authelia) answers its login page, and the
+         browser never offers Install. Same origin, so nothing else changes. -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <!-- The person's own themes (plannotator theme add): the server answers this from its data
          dir with their stylesheet and registry entries. A classic script, so it runs before the
