@@ -360,6 +360,12 @@ export function useInboxNotifications(options: {
   otherTabInFront?: () => boolean;
   /** The thread is open and visible (its pane mounted and not covered): a question in it raises nothing while in front. */
   threadOnScreen?: (threadId: string) => boolean;
+  /**
+   * config.json `showOnboarding` (#4305): false offers no plain ask (kind `ask`), above the list, on the first-run
+   * screen or in the first real thread after the tour; a line saying notifications are silently off (`moved`,
+   * `blocked`) still shows, and Settings → General turns them on. Nothing is marked dismissed.
+   */
+  onboarding?: boolean;
 }): InboxNotifications {
   const [permission, setPermission] = useState(currentPermission);
   /** The Inbox holds a thread (a list read showed one): the plain ask and the blocked line wait for it. */
@@ -748,8 +754,9 @@ export function useInboxNotifications(options: {
     [save],
   );
 
-  const ask = options.settings && permission !== 'unsupported' ? askKind(options.settings, permission, window.location.origin, hasThreads) : null;
-  const firstRunAsk = options.settings && permission !== 'unsupported' ? askKind(options.settings, permission, window.location.origin, true) : null;
+  const offered = (kind: AskKind | null) => (kind === 'ask' && options.onboarding === false ? null : kind);
+  const ask = offered(options.settings && permission !== 'unsupported' ? askKind(options.settings, permission, window.location.origin, hasThreads) : null);
+  const firstRunAsk = offered(options.settings && permission !== 'unsupported' ? askKind(options.settings, permission, window.location.origin, true) : null);
 
   return { permission, ask, firstRunAsk, reach, setReach, windowReport, reportWindow, slept, dismissSlept, sendTest, observe, flush, turnOn, notNow, setEnabled };
 }
