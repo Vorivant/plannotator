@@ -52,6 +52,8 @@ interface Session {
   readonly mode?: "annotate" | "archive";
   /** Answer capabilities with a connected "Ask this session" bridge. */
   readonly bridge?: boolean;
+  /** The server's serverConfig: config.json's prompt switches (#4305) ride on it. */
+  readonly serverConfig?: Record<string, unknown>;
 }
 
 let decisions: string[] = [];
@@ -68,7 +70,7 @@ function stubFetch(session: Session): typeof fetch {
         plan: "# Session document\n\nA paragraph to review.",
         origin: "claude-code",
         sharingEnabled: false,
-        serverConfig: {},
+        serverConfig: session.serverConfig ?? {},
         ...(session.mode === "annotate" ? { mode: "annotate", filePath: "/tmp/notes.md" } : {}),
         ...(session.mode === "archive"
           ? { mode: "archive", archivePlans: [{ filename: "saved.md", status: "approved", timestamp: "2026-07-31T00:00:00.000Z", title: "Session document" }] }
@@ -235,6 +237,28 @@ describe.if(hasDom)("Plannotator Inbox announcement in the plan and annotate edi
     expect(document.body.textContent).toContain("Session document");
     expect(isOpen(DIALOG)).toBe(false);
     expect(memory.has(INBOX_KEY)).toBe(false);
+  });
+
+  test("config.json showPromotions false (#4305): never shown and never marked seen, so it shows once taken out", async () => {
+    seedEarlierChainSeen();
+    await mountApp({ serverConfig: { showPromotions: false } });
+
+    expect(document.body.textContent).toContain("Session document");
+    expect(isOpen(DIALOG)).toBe(false);
+    expect(memory.has(INBOX_KEY)).toBe(false);
+
+    await unmountApp();
+    await mountApp();
+    expect(isOpen(DIALOG)).toBe(true);
+  });
+
+  test("config.json showOnboarding false: the first-run choosers stay closed and unrecorded, and the announcement takes the first load", async () => {
+    memory.set(TERMINAL_TOOLS_KEY, "1");
+    await mountApp({ serverConfig: { showOnboarding: false } });
+
+    expect(isOpen(DIALOG)).toBe(true);
+    expect(memory.has(LOOK_AND_FEEL_KEY)).toBe(false);
+    expect(memory.has(PERMISSION_MODE_KEY)).toBe(false);
   });
 
   test("stays out of archive browsing and keeps the announcement for later", async () => {

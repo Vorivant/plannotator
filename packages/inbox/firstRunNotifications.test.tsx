@@ -21,7 +21,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -418,4 +418,38 @@ test.skipIf(!hasDom)('the note dialog is claimed through the line before it open
   await until(() => posts.some((p) => p.path.startsWith('/api/inbox/reveal') && p.body.id === 'agent_note'), 'the claim');
   await until(() => firstRunAsk(el) !== null, 'the first-run ask');
   expect(noteDialog()).toBeNull();
+}, 30_000);
+
+/** config.json edited by hand: the Inbox reads it live, so it applies from its next read. */
+function editConfig(patch: Record<string, unknown>) {
+  const path = join(dir!, 'data', 'config.json');
+  const current = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>) : {};
+  writeFileSync(path, JSON.stringify({ ...current, ...patch }));
+}
+
+test.skipIf(!hasDom)('config.json showOnboarding false (#4305): no note dialog and no "Turn on" ask, on the first-run screen or above the list', async () => {
+  editConfig({ showOnboarding: false });
+  // Nobody to ask about: with the switch unset the ask is on the first-run screen at once (the test above).
+  agentsModel = model({ notes_asked: ['qwen'], notes_offered: true });
+  const el = await renderApp();
+  await wait(1500);
+  expect(firstRunAsk(el)).toBeNull();
+  expect(noteDialog()).toBeNull();
+  await firstMessage('Hello from Claude Code.');
+  pokeStream?.();
+  await until(() => el.querySelector('.ib-lbody [data-thread-id]') !== null, 'the list with the first thread');
+  await wait(1000);
+  expect(listAsk(el)).toBeNull();
+  // Settings still turns them on: nothing was dismissed for the person.
+  const settings = JSON.parse((await loopback('/api/inbox/settings')).text) as { notifications: { dismissed: boolean } };
+  expect(settings.notifications.dismissed).toBe(false);
+}, 30_000);
+
+test.skipIf(!hasDom)('config.json showOnboarding false still says when notifications are blocked: that line is not an ask', async () => {
+  editConfig({ showOnboarding: false });
+  permission = 'denied';
+  agentsModel = model({ notes_asked: ['qwen'], notes_offered: true });
+  const el = await renderApp();
+  await until(() => firstRunAsk(el) !== null, 'the blocked line');
+  expect(firstRunAsk(el)!.getAttribute('data-notification-ask')).toBe('blocked');
 }, 30_000);

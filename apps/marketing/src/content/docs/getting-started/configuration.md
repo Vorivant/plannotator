@@ -178,6 +178,18 @@ Plan reviews have their own key, `planView`, with the same values and the same r
 { "planView": "wide", "annotateView": "focus" }
 ```
 
+To stop one-time prompts, set `showOnboarding` or `showPromotions` to `false`. `showOnboarding` covers first-run prompts: the permission mode and plan look choosers in plan review, and in the Inbox the tour's welcome screen, the notifications ask and the tips. `showPromotions` covers feature announcements, launch announcements and the "Star the repo" ask, in every window and in the Inbox. Both take effect on the next page load, in any browser, and new prompts of the same kind after an upgrade stay closed too. Nothing is marked as seen, so setting a key back to `true` (or removing it) brings those prompts back.
+
+```json
+{ "showOnboarding": false, "showPromotions": false }
+```
+
+To skip the "Updated to vX" message after an update, whether you ran `plannotator update` or it updated itself, add `"showUpdateSuccessToast": false`. A failed update is always shown, and update checks have their own setting (`updateCheck`).
+
+```json
+{ "showUpdateSuccessToast": false }
+```
+
 You can customize the messages Plannotator sends to the agent when you approve, deny, or annotate plans and documents. See the [custom feedback guide](/docs/guides/custom-feedback/) for the full config shape, template variables, and runtime-specific overrides.
 
 ## Remote mode

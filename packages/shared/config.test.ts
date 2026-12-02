@@ -55,6 +55,9 @@ import {
   resolveDefaultDiffType,
   resolveDefaultDiffTypeFor,
   resolveInboxLaunch,
+  resolveShowOnboarding,
+  resolveShowPromotions,
+  resolveShowUpdateSuccessToast,
   DEFAULT_GUIDE_SHARE_URL,
   __setConfigLockTimingsForTest,
   __setConfigSaveMergeWindowHookForTest,
@@ -314,6 +317,52 @@ describe("planView (the view a plan review opens in)", () => {
     expect("planView" in advertised({ annotateView: "wide" })).toBe(false);
     expect("annotateView" in advertised({ planView: "wide" })).toBe(false);
     expect(advertised({ annotateView: "edit", planView: "focus" })).toMatchObject({ annotateView: "edit", planView: "focus" });
+  });
+});
+
+describe("showOnboarding and showPromotions (the prompt switches, #4305)", () => {
+  const originalDataDir = process.env.PLANNOTATOR_DATA_DIR;
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), "plannotator-config-prompts-"));
+    process.env.PLANNOTATOR_DATA_DIR = tempDir;
+  });
+
+  afterEach(() => {
+    if (originalDataDir !== undefined) process.env.PLANNOTATOR_DATA_DIR = originalDataDir;
+    else delete process.env.PLANNOTATOR_DATA_DIR;
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  const advertised = (config: Record<string, unknown>) => {
+    writeFileSync(join(tempDir, "config.json"), JSON.stringify(config));
+    return getServerConfig(null);
+  };
+
+  test("an opt-out is served to the page as false, each switch on its own", () => {
+    expect(advertised({ showOnboarding: false })).toMatchObject({ showOnboarding: false });
+    expect("showPromotions" in advertised({ showOnboarding: false })).toBe(false);
+    expect(advertised({ showPromotions: false })).toMatchObject({ showPromotions: false });
+    expect("showOnboarding" in advertised({ showPromotions: false })).toBe(false);
+    expect(advertised({ showOnboarding: "false", showPromotions: "0" })).toMatchObject({ showOnboarding: false, showPromotions: false });
+  });
+
+  test("unset, true or a value that is not a boolean leaves the payload as it was", () => {
+    for (const raw of [undefined, true, "true", "yes", "", null, 0, ["false"], { off: true }]) {
+      const config = advertised({ showOnboarding: raw, showPromotions: raw });
+      expect("showOnboarding" in config).toBe(false);
+      expect("showPromotions" in config).toBe(false);
+    }
+  });
+
+  test("the resolvers default to shown", () => {
+    expect(resolveShowOnboarding({})).toBe(true);
+    expect(resolveShowPromotions({})).toBe(true);
+    expect(resolveShowUpdateSuccessToast({})).toBe(true);
+    expect(resolveShowOnboarding({ showOnboarding: false })).toBe(false);
+    expect(resolveShowPromotions({ showPromotions: false })).toBe(false);
+    expect(resolveShowUpdateSuccessToast({ showUpdateSuccessToast: false })).toBe(false);
   });
 });
 

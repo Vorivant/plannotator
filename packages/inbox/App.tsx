@@ -4360,7 +4360,14 @@ function Inbox() {
   const firstRunDrawnBare = useRef(false);
   // The Inbox for code review only (reviewOnly.ts): Reviews is home, and neither the tour's entry screen nor the agent note's dialog shows.
   const reviewOnly = useReviewOnly(settings, route);
-  const showTourEntry = firstRun && !!settings?.tour && !tourDecided && !firstRunDrawnBare.current && !tourUnavailable && !reviewOnly;
+  // config.json `showOnboarding: false` (#4305): the first-run screen opens without the entry screen, with its quiet
+  // "Take the tour" line, as when the tour was left.
+  const onboardingShown = settings?.show_prompts?.onboarding !== false;
+  // So is the "Turn on notifications" ask (kind `ask`); a line saying notifications are silently off (`moved`,
+  // `blocked`) still shows. Settings → General turns them on.
+  const firstRunAskKind = onboardingShown || notifications.firstRunAsk !== 'ask' ? notifications.firstRunAsk : null;
+  const listAskKind = onboardingShown || notifications.ask !== 'ask' ? notifications.ask : null;
+  const showTourEntry = firstRun && !!settings?.tour && !tourDecided && !firstRunDrawnBare.current && !tourUnavailable && !reviewOnly && onboardingShown;
   // The entry screen loads the tour while it shows, so Start is at once; content that cannot be had takes the
   // entry screen away before anyone presses Start (the first-run screen shows instead).
   useEffect(() => {
@@ -4810,12 +4817,12 @@ function Inbox() {
             </div>
           ) : null
         ) : // On this computer and on the owner's other devices (owner ruling 2026-11-11).
-        connectLineEl || (notifications.firstRunAsk && askLinesFree) ? (
+        connectLineEl || (firstRunAskKind && askLinesFree) ? (
           <>
             {connectLineEl}
-            {notifications.firstRunAsk && askLinesFree && (
+            {firstRunAskKind && askLinesFree && (
               <NotificationAsk
-                kind={notifications.firstRunAsk}
+                kind={firstRunAskKind}
                 firstRun
                 soundOn={sound.settings.enabled}
                 movedFrom={settings?.notifications.allowed_origin ?? null}
@@ -5322,9 +5329,9 @@ function Inbox() {
               {connectLineEl}
               <RoutineChangedLine />
               {/* The first real thread's inline ask (the tour's, once) stands in for this line while it shows. */}
-              {notifications.ask && offerLinesFree && !(notifyAgain && notifyAgainThread !== null) ? (
+              {listAskKind && offerLinesFree && !(notifyAgain && notifyAgainThread !== null) ? (
                 <NotificationAsk
-                  kind={notifications.ask}
+                  kind={listAskKind}
                   soundOn={sound.settings.enabled}
                   movedFrom={settings?.notifications.allowed_origin ?? null}
                   onTurnOn={() => void notifications.turnOn()}

@@ -20,6 +20,7 @@
  * Who asks (every gate, in order; `launchSwitchEndpoint`): no request at all when
  *  - PLANNOTATOR_LAUNCH_URL=off;
  *  - update checks are off (PLANNOTATOR_UPDATE_CHECK=0, or `updateCheck: false` in config.json);
+ *  - promotions are off (`showPromotions: false` in config.json);
  *  - the daily ping's environment opt-outs are set (NO_ANON_PING, DO_NOT_TRACK, a CI variable: parseTelemetryEnvOff);
  *  - under the test sandbox (PLANNOTATOR_TEST_SANDBOX or NODE_ENV=test), unless PLANNOTATOR_LAUNCH_URL is a loopback
  *    http URL (tests only); outside it the variable is ignored (but `off`), so nothing can point real apps elsewhere;
@@ -46,7 +47,7 @@
  */
 import { accessSync, constants as fsConstants, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadConfig, parseTelemetryEnvOff, resolveUpdateCheck, saveConfig, saveConfigIf, type PlannotatorConfig } from "./config";
+import { loadConfig, parseTelemetryEnvOff, resolveShowPromotions, resolveUpdateCheck, saveConfig, saveConfigIf, type PlannotatorConfig } from "./config";
 import { isMarkedReleaseBuild } from "./daily-ping";
 import { getPlannotatorDataDir } from "./data-dir";
 
@@ -239,20 +240,22 @@ function loopbackUrl(value: string | undefined): string | null {
 
 /**
  * Where this process may ask, or null for nowhere (every gate in the header). `updateCheck`: resolveUpdateCheck for
- * this process (config.json and PLANNOTATOR_UPDATE_CHECK).
+ * this process (config.json and PLANNOTATOR_UPDATE_CHECK). `promotions`: resolveShowPromotions (config.json).
  */
-export function launchSwitchEndpoint(env: NodeJS.ProcessEnv, release: boolean, updateCheck: boolean): string | null {
+export function launchSwitchEndpoint(env: NodeJS.ProcessEnv, release: boolean, updateCheck: boolean, promotions: boolean = true): string | null {
   const override = env.PLANNOTATOR_LAUNCH_URL?.trim();
   if (override?.toLowerCase() === "off") return null;
   if (!updateCheck) return null;
+  if (!promotions) return null;
   if (parseTelemetryEnvOff(env)) return null;
   if (env.PLANNOTATOR_TEST_SANDBOX || env.NODE_ENV === "test") return loopbackUrl(override);
   return release ? LAUNCH_SWITCH_URL : null;
 }
 
-/** `launchSwitchEndpoint` for this process now: its environment, config.json's update check, the release gate. */
+/** `launchSwitchEndpoint` for this process now: its environment, config.json's update check and promotions, the release gate. */
 export function launchSwitchEndpointNow(release: boolean = launchSwitchRelease()): string | null {
-  return launchSwitchEndpoint(process.env, release, resolveUpdateCheck(loadConfig({ quiet: true })));
+  const config = loadConfig({ quiet: true });
+  return launchSwitchEndpoint(process.env, release, resolveUpdateCheck(config), resolveShowPromotions(config));
 }
 
 // ── The kept copy ──

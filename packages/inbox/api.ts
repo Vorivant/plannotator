@@ -428,6 +428,11 @@ export interface SettingsModel {
   cookie_host?: InboxCookieHost;
   /** The onboarding tour (config.json `inboxTour`): started, finished, skipped. Absent from an Inbox that predates it. */
   tour?: InboxTourState;
+  /**
+   * config.json's prompt switches (#4305): `onboarding` false keeps the tour's entry screen and the notification ask
+   * closed (the Inbox already keeps its tips and one-time dialogs closed). Absent from an older Inbox: both shown.
+   */
+  show_prompts?: { onboarding: boolean; promotions: boolean };
   /** Settings → Prompts: the Inbox reminder and the plan, review and annotate prompts. Absent from an older Inbox. */
   prompts?: InboxPromptsSettings;
   /** Settings → Agents' "Start agents from New message" switch (`enabled`) and, while on, its launch rows. Absent from an Inbox older than 0.29, which sent it only while on. */

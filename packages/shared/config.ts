@@ -288,6 +288,29 @@ export interface PlannotatorConfig {
    */
   planView?: AnnotateView;
   /**
+   * First-run prompts. False: none of them opens, on any browser or
+   * hostname: plan review's permission-mode chooser and plan look chooser,
+   * and the Inbox's tour entry screen, notification ask, tips, agent note
+   * ask and code review welcome. Each stays where it is in Settings and the
+   * menus. Default true. Config only; nothing is written when one is skipped.
+   */
+  showOnboarding?: boolean;
+  /**
+   * Feature announcements, launch promotions and the GitHub star ask. False:
+   * none of them opens or is fetched: the review windows' one-time
+   * announcements (terminal tools, the Inbox, Ask this session, the agent
+   * tool offer, the move to Clean), the launch dialog, the star ask, and the
+   * Inbox's one-time feature dialogs. Future ones in these categories follow
+   * the same switch. Default true. Config only.
+   */
+  showPromotions?: boolean;
+  /**
+   * The "Updated to vX" toast after an install, manual or automatic. False:
+   * not shown. "Auto-update failed" still shows, and update checks stay
+   * under `updateCheck`. Default true. Config only.
+   */
+  showUpdateSuccessToast?: boolean;
+  /**
    * Durably archive every submitted review under ~/.plannotator/feedback/
    * (or PLANNOTATOR_DATA_DIR): one append-only JSONL record per submission
    * plus a markdown sidecar for the ones that carry content. NOTE: this
@@ -1951,6 +1974,8 @@ export function getServerConfig(
   agentSwitch?: AgentSwitchConfigValue;
   annotateView?: AnnotateView;
   planView?: AnnotateView;
+  showOnboarding?: false;
+  showPromotions?: false;
   autoUpdate: boolean;
   autoUpdateEnv?: boolean;
   updateCheck: boolean;
@@ -1997,6 +2022,9 @@ export function getServerConfig(
     // Only a known view is advertised; a typo leaves the page on today's default.
     ...(annotateView !== undefined && { annotateView }),
     ...(planView !== undefined && { planView }),
+    // Only an opt-out is advertised: unset (or true) leaves the payload as it was.
+    ...(!resolveShowOnboarding(cfg) && { showOnboarding: false as const }),
+    ...(!resolveShowPromotions(cfg) && { showPromotions: false as const }),
     // Always explicit (the config-file value, default false) so a stale
     // cookie can never show the toggle on while the config says off.
     // autoUpdateEnv carries PLANNOTATOR_AUTO_UPDATE when it overrides the file.
@@ -2320,6 +2348,21 @@ export function resolveUpdateCheck(
   const fromEnv = parseUpdateCheckEnv(env);
   if (fromEnv !== undefined) return fromEnv;
   return coerceConfigBoolean(config.updateCheck, true);
+}
+
+/** config.json `showOnboarding` (default true): the first-run prompts may open. */
+export function resolveShowOnboarding(config: PlannotatorConfig): boolean {
+  return coerceConfigBoolean(config.showOnboarding, true);
+}
+
+/** config.json `showPromotions` (default true): feature announcements, launch promotions and the star ask may open. */
+export function resolveShowPromotions(config: PlannotatorConfig): boolean {
+  return coerceConfigBoolean(config.showPromotions, true);
+}
+
+/** config.json `showUpdateSuccessToast` (default true): "Updated to vX" may show after an install. */
+export function resolveShowUpdateSuccessToast(config: PlannotatorConfig): boolean {
+  return coerceConfigBoolean(config.showUpdateSuccessToast, true);
 }
 
 /** What in the environment turns the daily ping off (it can only turn it off). */

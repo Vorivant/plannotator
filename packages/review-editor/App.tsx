@@ -34,6 +34,7 @@ import { useCookieHostSetting } from '@plannotator/ui/hooks/useCookieHostSetting
 import { adoptPackageChangesConfig, usePackageChangesSetting } from '@plannotator/ui/hooks/usePackageChangesSetting';
 import { parseUpdateAdvert, parseUpdateCheckFailing, type UpdateAdvert, type UpdateCheckFailingAdvert } from '@plannotator/ui/utils/updateNotice';
 import { claimAutoUpdateNotice, describeAutoUpdateNotice, parseAutoUpdateNotice, type AutoUpdateNotice } from '@plannotator/ui/utils/autoUpdateNotice';
+import { NO_PROMPT_OPT_OUTS, parsePromptOptOuts, type PromptOptOuts } from '@plannotator/ui/utils/promptOptOuts';
 import { storage } from '@plannotator/ui/utils/storage';
 import { RefHoverCards } from '@plannotator/ui/components/RefHoverCard';
 import { refCardRouteTransport, setRefCardTransport } from '@plannotator/ui/utils/refCard';
@@ -1104,6 +1105,9 @@ const ReviewApp: React.FC = () => {
   // One-time notice after a background auto-update (#1634); the compiled
   // CLI's server attaches it to the initial payload.
   const [autoUpdateNotice, setAutoUpdateNotice] = useState<AutoUpdateNotice | undefined>();
+  // config.json's prompt switches (#4305), from serverConfig at load: `showPromotions: false` keeps the launch
+  // dialog and the star ask closed (both wait for the load).
+  const [promptOptOuts, setPromptOptOuts] = useState<PromptOptOuts>(NO_PROMPT_OPT_OUTS);
   const [autoUpdateSetting, setAutoUpdateSetting] = useState<{ env?: boolean } | undefined>();
   useEffect(() => {
     if (!autoUpdateNotice || !claimAutoUpdateNotice(autoUpdateNotice)) return;
@@ -2976,6 +2980,7 @@ const ReviewApp: React.FC = () => {
         setUpdateCheckFailing(parseUpdateCheckFailing(data.updateCheckFailing));
         updateCheckSetting.adopt(data.serverConfig as Record<string, unknown> | undefined);
         cookieHostSetting.adopt(data.serverConfig as Record<string, unknown> | undefined);
+        setPromptOptOuts(parsePromptOptOuts(data.serverConfig));
         adoptPackageChangesConfig(data.serverConfig as Record<string, unknown> | undefined);
         primeImageSizes(data.snapshotId, data.imageSizes);
         setSnapshotId(data.snapshotId);
@@ -3597,7 +3602,7 @@ const ReviewApp: React.FC = () => {
   // working; the star ask yields on that load. Never without a live session; the VS Code panel shows it too.
   const launch = useLaunchAnnouncement({
     ready: !isLoading,
-    eligible: !!origin,
+    eligible: !!origin && !promptOptOuts.promotions,
     firstRunWindow: true,
   });
   // The update toast waits behind the guide takeover and every first-run
@@ -5607,7 +5612,7 @@ const ReviewApp: React.FC = () => {
   const starAskFooter = useStarAskDoneScreen({
     ready: !isLoading,
     decided: submitted === 'approved' || submitted === 'feedback',
-    eligible: !!origin && !isVSCodeWebview() && !launch.shownThisLoad,
+    eligible: !!origin && !isVSCodeWebview() && !launch.shownThisLoad && !promptOptOuts.promotions,
   });
   // Explorer keys (the `review-explorer` scope): never over a dialog, the
   // guide, or while the review is settling; only Go to File works from a text

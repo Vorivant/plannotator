@@ -86,6 +86,7 @@ import { useUpdateCheckSetting } from '@plannotator/ui/hooks/useUpdateCheckSetti
 import { useCookieHostSetting } from '@plannotator/ui/hooks/useCookieHostSetting';
 import { parseUpdateAdvert, parseUpdateCheckFailing, type UpdateAdvert, type UpdateCheckFailingAdvert } from '@plannotator/ui/utils/updateNotice';
 import { claimAutoUpdateNotice, describeAutoUpdateNotice, parseAutoUpdateNotice, type AutoUpdateNotice } from '@plannotator/ui/utils/autoUpdateNotice';
+import { NO_PROMPT_OPT_OUTS, parsePromptOptOuts, type PromptOptOuts } from '@plannotator/ui/utils/promptOptOuts';
 import { LookAndFeelAnnouncementDialog } from '@plannotator/ui/components/LookAndFeelAnnouncementDialog';
 import { getObsidianSettings, getEffectiveVaultPath, isObsidianConfigured, CUSTOM_PATH_SENTINEL } from '@plannotator/ui/utils/obsidian';
 import { getBearSettings } from '@plannotator/ui/utils/bear';
@@ -720,6 +721,9 @@ const App: React.FC = () => {
   // CLI's server attaches it to the initial payload.
   const [autoUpdateNotice, setAutoUpdateNotice] = useState<AutoUpdateNotice | undefined>();
   const [autoUpdateSetting, setAutoUpdateSetting] = useState<{ env?: boolean } | undefined>();
+  // config.json's prompt switches (#4305): the first-run prompts and the promotions kept closed, from the
+  // server's serverConfig at load. Every prompt they cover waits for the load, so none opens before they are known.
+  const [promptOptOuts, setPromptOptOuts] = useState<PromptOptOuts>(NO_PROMPT_OPT_OUTS);
   useEffect(() => {
     if (!autoUpdateNotice || !claimAutoUpdateNotice(autoUpdateNotice)) return;
     const { title, description } = describeAutoUpdateNotice(autoUpdateNotice);
@@ -4087,6 +4091,8 @@ const App: React.FC = () => {
         setUpdateCheckFailing(parseUpdateCheckFailing(data.updateCheckFailing));
         updateCheckSetting.adopt(data.serverConfig as Record<string, unknown> | undefined);
         cookieHostSetting.adopt(data.serverConfig as Record<string, unknown> | undefined);
+        const optOuts = parsePromptOptOuts(data.serverConfig);
+        setPromptOptOuts(optOuts);
         if (data.mode === 'goal-setup' && data.goalSetup) {
           setGoalSetupBundle(data.goalSetup);
           setMarkdown('');
@@ -4243,7 +4249,8 @@ const App: React.FC = () => {
           // absence of a mode field (the plan server sends `mode` only for
           // archive; annotate and goal-setup always name themselves).
           // Not with native plan approval: Claude Code's own dialog picks how the plan runs.
-          if (data.origin === 'claude-code' && data.mode === undefined && data.nativePlanApproval !== true && needsPermissionModeSetup()) {
+          // Not with config.json `showOnboarding: false`: the saved (or default) mode applies, and Settings changes it.
+          if (data.origin === 'claude-code' && data.mode === undefined && data.nativePlanApproval !== true && !optOuts.onboarding && needsPermissionModeSetup()) {
             setShowPermissionModeSetup(true);
           }
           setNativePlanApproval(data.nativePlanApproval === true);
@@ -7220,11 +7227,22 @@ const App: React.FC = () => {
   // Only greet in a normal authoring context — not on a read-only shared session
   // (a viewer would also be able to flip the owner's gridEnabled), nor over the
   // goal-setup / permission-mode flows. Deferred (not marked seen) until then.
+  // Opens once the load says whether config.json keeps it closed (#4305): the
+  // first-run chooser is onboarding. The "moved to Clean" notice always shows:
+  // it tells the person their look was changed and lets them put Grid back.
   const shouldShowLookAndFeelAnnouncement =
     showLookAndFeelAnnouncement &&
+    !isLoading &&
+    !(lookAndFeelPrompt === 'first-run' && promptOptOuts.onboarding) &&
     !isSharedSession &&
     !goalSetupMode &&
     !showPermissionModeSetup;
+  // The one-time announcements below, each kept closed (never marked seen) while
+  // config.json's `showPromotions` is false.
+  const terminalToolsAnnouncementPending = terminalToolsIntroPending && !promptOptOuts.promotions;
+  const inboxAnnouncementPending = inboxIntroPending && !promptOptOuts.promotions;
+  const askSessionAnnouncementPending = askSessionIntroPending && !promptOptOuts.promotions;
+  const agentToolAnnouncementPending = agentToolIntroPending && !promptOptOuts.promotions;
   // The launch dialog (the launch switch; LaunchAnnouncement.tsx): FIRST on the load it is due, as the page opens and
   // before the reader starts working, ahead of every announcement below and the star ask, which yield on that load
   // (`launch.holds`). It waits behind the look-and-feel chooser and the two setup flows, as they do. Never on a
@@ -7232,7 +7250,7 @@ const App: React.FC = () => {
   const launch = useLaunchAnnouncement({
     ready: !isLoading,
     eligible:
-      isApiMode && !isSharedSession && !archive.archiveMode
+      isApiMode && !isSharedSession && !archive.archiveMode && !promptOptOuts.promotions
       && !goalSetupMode && !showPermissionModeSetup && !shouldShowLookAndFeelAnnouncement,
     firstRunWindow: true,
   });
@@ -7245,7 +7263,7 @@ const App: React.FC = () => {
   // them. `isApiMode` is settled by the time `isLoading` clears, so this can
   // never defer a real session.
   const shouldShowTerminalToolsAnnouncement = terminalToolsAnnouncementCanShow({
-    announcementPending: terminalToolsIntroPending,
+    announcementPending: terminalToolsAnnouncementPending,
     isLoading,
     readOnlySession: isSharedSession || archive.archiveMode || !isApiMode,
     compact: isCompactTouchLayout,
@@ -7259,7 +7277,7 @@ const App: React.FC = () => {
   // agent-tool offer, which wait while this one takes the load. Shown on the
   // compact shell too; never in the VS Code webview. Same first-run window.
   const inboxEligibleNow = inboxAnnouncementEligible({
-    announcementPending: inboxIntroPending,
+    announcementPending: inboxAnnouncementPending,
     isLoading,
     readOnlySession: isSharedSession || archive.archiveMode || !isApiMode,
     vscodeWebview: isVSCodeWebview(),
@@ -7270,10 +7288,10 @@ const App: React.FC = () => {
       || shouldShowTerminalToolsAnnouncement
       || launch.holds,
     earlierAnnouncementTakesThisLoad:
-      terminalToolsShownThisLoad || (terminalToolsIntroPending && !isCompactTouchLayout),
+      terminalToolsShownThisLoad || (terminalToolsAnnouncementPending && !isCompactTouchLayout),
   });
   const showInboxAnnouncement = useFirstRunAnnouncementWindow({
-    pending: inboxIntroPending,
+    pending: inboxAnnouncementPending,
     armed: !isLoading,
     eligible: inboxEligibleNow,
   });
@@ -7286,7 +7304,7 @@ const App: React.FC = () => {
   // otherwise it waits for a later load. Same deferrals as the one above.
   const askSessionAgent = connectedAskSessionAgent(aiProviders);
   const askSessionEligibleNow = askSessionAnnouncementEligible({
-    announcementPending: askSessionIntroPending,
+    announcementPending: askSessionAnnouncementPending,
     isLoading,
     connectedAgent: askSessionAgent,
     askAIUsable: canUseAI && !isAgentTerminalReady,
@@ -7301,7 +7319,7 @@ const App: React.FC = () => {
       || launch.holds,
   });
   const showAskSessionAnnouncement = useFirstRunAnnouncementWindow({
-    pending: askSessionIntroPending,
+    pending: askSessionAnnouncementPending,
     armed: !isLoading,
     eligible: askSessionEligibleNow,
   });
@@ -7313,10 +7331,10 @@ const App: React.FC = () => {
   // load; one who is never connected still gets the offer. Same deferrals and
   // the same first-run window as the others.
   const showAgentToolAnnouncement = useFirstRunAnnouncementWindow({
-    pending: agentToolIntroPending,
+    pending: agentToolAnnouncementPending,
     armed: !isLoading,
     eligible: agentToolAnnouncementEligible({
-      announcementPending: agentToolIntroPending,
+      announcementPending: agentToolAnnouncementPending,
       isLoading,
       setting: agentTool.setting,
       readOnlySession: isSharedSession || archive.archiveMode || !isApiMode,
@@ -7332,7 +7350,7 @@ const App: React.FC = () => {
       earlierAnnouncementMayShow:
         inboxTakesThisLoad
         || askSessionShownThisLoad
-        || (askSessionIntroPending && (!aiCapabilitiesSettled || askSessionEligibleNow)),
+        || (askSessionAnnouncementPending && (!aiCapabilitiesSettled || askSessionEligibleNow)),
     }),
   });
   // The update toast waits behind every first-run dialog of this load, and
@@ -7359,7 +7377,7 @@ const App: React.FC = () => {
   const starAskFooter = useStarAskDoneScreen({
     ready: !isLoading,
     decided: (submitted === 'approved' || submitted === 'denied' || submitted === 'done') && !goalSetupMode,
-    eligible: isApiMode && !goalSetupMode && !isSharedSession && !archive.archiveMode && !isVSCodeWebview() && !launch.shownThisLoad,
+    eligible: isApiMode && !goalSetupMode && !isSharedSession && !archive.archiveMode && !isVSCodeWebview() && !launch.shownThisLoad && !promptOptOuts.promotions,
   });
   // Read from the host alone, not agentToolOfferApplies: once "Turn it on"
   // succeeds the setting is on, and the open offer must stay to say so.
