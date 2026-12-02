@@ -60,13 +60,16 @@ permissions:
 jobs:
   detect-changes:
     # A manual run deploys the commit it runs on; it still needs a passed Test
-    # run there (checked below, no waiting).
+    # run there (checked below, no waiting). Only the upstream repository
+    # deploys, as the site lane: a fork has none of its sites or credentials,
+    # so every job skips there instead of failing at the AWS login.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      github.repository == 'backnotprop/plannotator' &&
+      (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository)
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

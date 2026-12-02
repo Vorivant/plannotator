@@ -5,6 +5,9 @@
  * update wrapper, the install scripts and every install or update command the
  * app shows name this repository. After a merge from upstream, a new line
  * that points an install or update back at upstream fails here.
+ *
+ * Nor does the fork run upstream's deploys: it has none of the sites or their
+ * credentials, so a Deploy job that ran here would only fail at its login.
  */
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -75,5 +78,18 @@ describe("this fork's installs and updates come from this fork", () => {
       });
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("this fork never runs upstream's deploys", () => {
+  test("Deploy's first jobs run only in the upstream repository, and every other job waits on them", () => {
+    type Job = { if?: string; needs?: string | string[] };
+    const { jobs } = Bun.YAML.parse(readFileSync(resolve(ROOT, ".github/workflows/deploy.yml"), "utf-8")) as { jobs: Record<string, Job> };
+    const upstreamOnly = /(^|&& )github\.repository == 'backnotprop\/plannotator'( &&|$)/;
+    for (const [id, job] of Object.entries(jobs)) {
+      const condition = (job.if ?? "").replace(/\s+/g, " ").trim();
+      if (job.needs === undefined) expect(condition, id).toMatch(upstreamOnly);
+      else expect(condition, id).not.toContain("always()");
+    }
   });
 });
