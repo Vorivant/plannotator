@@ -27,7 +27,7 @@ const info = (over: Partial<UpdateInfo>): UpdateInfo => ({
   dismissed: false,
   releaseUrl: 'https://github.com/backnotprop/plannotator/releases/tag/v0.28.12',
   action: 'script',
-  command: 'curl -fsSL https://plannotator.ai/install.sh | bash -s -- --skip-gemini',
+  command: 'curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash -s -- --skip-gemini',
   dismiss: () => {},
   ...over,
 });
@@ -70,12 +70,12 @@ test.skipIf(!hasDom)('checking for updates failing for hours: a quiet line with 
       updateAvailable: false,
       latestVersion: '0.28.10',
       checkFailing: { since: '2026-10-26T09:14:00Z', error: "release page didn't answer as expected" },
-      command: 'curl -fsSL https://plannotator.ai/install.sh | bash',
+      command: 'curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash',
     }),
   );
   expect(el.querySelector('[data-menu-update-check-failing]')?.textContent).toContain("Can't check for updates since");
   expect(el.querySelector('[data-menu-update-check-failing]')?.textContent).toContain("release page didn't answer as expected");
-  expect(el.querySelector('[data-menu-update-command] code')?.textContent).toBe('curl -fsSL https://plannotator.ai/install.sh | bash');
+  expect(el.querySelector('[data-menu-update-command] code')?.textContent).toBe('curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash');
   expect(buttonNamed(el, 'Update now')).toBeUndefined();
   expect(el.textContent).not.toContain('is available');
 });

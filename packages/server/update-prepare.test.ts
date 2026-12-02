@@ -43,7 +43,7 @@ import {
   tlsFailureIn,
 } from "./update-prepare";
 
-const SCRIPT_HEAD = '#!/bin/bash\nREPO="backnotprop/plannotator"\n';
+const SCRIPT_HEAD = '#!/bin/bash\nREPO="Vorivant/plannotator"\n';
 const OS = process.platform === "darwin" ? "darwin" : "linux";
 const ARM = "a".repeat(64);
 const X64 = "b".repeat(64);
@@ -189,7 +189,7 @@ describe("prepareUpdate", () => {
     expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: "http://127.0.0.1:5/dl/" })).toBe("http://127.0.0.1:5/dl");
     expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: "https://mirror.example/dl" })).toBe("https://mirror.example/dl");
     for (const bad of ["http://evil.example/dl", "file:///tmp/dl", "https://u:p@mirror.example/dl"]) {
-      expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: bad })).toBe("https://github.com/backnotprop/plannotator/releases/download");
+      expect(releaseDownloadUrl({ PLANNOTATOR_RELEASE_DOWNLOAD_URL: bad })).toBe("https://github.com/Vorivant/plannotator/releases/download");
     }
   });
 

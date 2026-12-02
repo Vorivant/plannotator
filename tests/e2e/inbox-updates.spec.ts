@@ -60,7 +60,7 @@ test.beforeAll(async () => {
   installer = createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
     if (path === '/install.sh') {
-      res.end(`#!/bin/bash\nREPO="backnotprop/plannotator"\nprintf '%s\\n' "$@" > "$HOME/installer-args"\nsleep 3\nexit 0\n`);
+      res.end(`#!/bin/bash\nREPO="Vorivant/plannotator"\nprintf '%s\\n' "$@" > "$HOME/installer-args"\nsleep 3\nexit 0\n`);
     } else if (/^\/download\/v0\.28\.12\/plannotator-(darwin|linux)-(arm64|x64)\.sha256$/.test(path)) {
       res.end(`${'c'.repeat(64)}  x\n`);
     } else {

@@ -192,7 +192,7 @@ describe.skipIf(!posix)("the detached wrapper names its process group and machin
       port: 0,
       fetch(req) {
         const path = new URL(req.url).pathname;
-        if (path === "/install.sh") return new Response(`#!/bin/bash\nREPO="backnotprop/plannotator"\n${script}`);
+        if (path === "/install.sh") return new Response(`#!/bin/bash\nREPO="Vorivant/plannotator"\n${script}`);
         if (/^\/download\/v\d+\.\d+\.\d+\/plannotator-[a-z]+-(arm64|x64)\.sha256$/.test(path)) return new Response(`${"c".repeat(64)}  x\n`);
         return new Response("not found", { status: 404 });
       },

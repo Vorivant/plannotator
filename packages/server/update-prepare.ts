@@ -7,7 +7,7 @@
  * install script or binary. This module is the part the running Plannotator
  * does with its OWN fetch (Bun 1.4.4 blocks those keys) before anything runs:
  *
- *   1. download the install script (https://plannotator.ai/install.sh, or the
+ *   1. download the install script (INSTALL_SH_URL in update-check.ts, or the
  *      PLANNOTATOR_INSTALL_SCRIPT_URL test/mirror knob) and the `.sha256` of
  *      the binary install.sh will pick on this machine (required), plus the
  *      other CPU type's when it can be read (optional);
@@ -51,8 +51,8 @@ export const UPDATE_PREPARE_TIMEOUT_MS = 30_000;
 /** A script larger than this is not ours (install.sh is about 125 KB). */
 const MAX_SCRIPT_BYTES = 4 * 1024 * 1024;
 /** Present in every install.sh: a page that lacks it (a proxy's error page) is never run. */
-const SCRIPT_MARKER = 'REPO="backnotprop/plannotator"';
-const DEFAULT_RELEASE_DOWNLOAD_URL = "https://github.com/backnotprop/plannotator/releases/download";
+const SCRIPT_MARKER = 'REPO="Vorivant/plannotator"';
+const DEFAULT_RELEASE_DOWNLOAD_URL = "https://github.com/Vorivant/plannotator/releases/download";
 
 export {
   UPDATE_OLD_SCRIPT_NOTE,

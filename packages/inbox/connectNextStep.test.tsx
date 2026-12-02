@@ -190,7 +190,7 @@ test.skipIf(!hasDom)('plugin missing: Claude Code\'s install command, restart, U
   const hero = card(m.el);
   expect(text(hero.querySelector('h3'))).toBe("Connect Claude Code with Plannotator's plugin");
   expect(text(hero.querySelector('.ib-cn-eb'))).toBe('Next step · 1 of 2');
-  expect(hero.querySelector('pre')?.textContent).toBe('claude plugin marketplace add backnotprop/plannotator\nclaude plugin install plannotator@plannotator');
+  expect(hero.querySelector('pre')?.textContent).toBe('claude plugin marketplace add Vorivant/plannotator\nclaude plugin install plannotator@plannotator');
   expect(text(hero)).toContain('Run it in a terminal, then restart Claude Code.');
   expect(button(hero, 'Use MCP instead')).toBeDefined();
   expect([...listOf(m.el, 'Already connected')].map(text)).toEqual(['Pi MCP · sees replies when it checks', 'Codex MCP · sees replies when it checks']);

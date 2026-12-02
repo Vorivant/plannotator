@@ -227,7 +227,7 @@ describe("post-update notice", () => {
   test("updated once the running binary is the new version", () => {
     const n = deriveAutoUpdateNotice({ pending }, null, "0.28.0", "/d/update.log");
     expect(n?.kind).toBe("updated");
-    expect(n?.releaseUrl).toBe("https://github.com/backnotprop/plannotator/releases/tag/v0.28.0");
+    expect(n?.releaseUrl).toBe("https://github.com/Vorivant/plannotator/releases/tag/v0.28.0");
   });
 
   test("failed with the log path when the script exited non-zero", () => {
@@ -529,7 +529,7 @@ function fakeRelease(scriptBody: string) {
     port: 0,
     fetch(req) {
       const path = new URL(req.url).pathname;
-      if (path === "/install.sh") return new Response(`#!/bin/bash\nREPO="backnotprop/plannotator"\n${scriptBody}`);
+      if (path === "/install.sh") return new Response(`#!/bin/bash\nREPO="Vorivant/plannotator"\n${scriptBody}`);
       if (/^\/download\/v\d+\.\d+\.\d+\/plannotator-[a-z]+-(arm64|x64)\.sha256$/.test(path)) return new Response(`${"c".repeat(64)}  x\n`);
       return new Response("not found", { status: 404 });
     },

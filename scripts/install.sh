@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-REPO="backnotprop/plannotator"
+REPO="Vorivant/plannotator"
 INSTALL_DIR="$HOME/.local/bin"
 
 # First plannotator release that carries SLSA build-provenance attestations.
@@ -111,7 +111,7 @@ Usage: install.sh [--version <tag>] [--verify-attestation | --skip-attestation]
 
 Options:
   --version <tag>        Install a specific version (e.g. vX.Y.Z or X.Y.Z;
-                         see https://github.com/backnotprop/plannotator/releases).
+                         see https://github.com/Vorivant/plannotator/releases).
                          Defaults to the latest GitHub release.
   --verify-attestation   Require SLSA build-provenance verification via
                          `gh attestation verify`. Fails the install if gh is
@@ -229,9 +229,9 @@ Node/npm is unavailable, Plannotator still installs and annotate mode works
 without the integrated terminal.
 
 Examples:
-  curl -fsSL https://plannotator.ai/install.sh | bash
-  curl -fsSL https://plannotator.ai/install.sh | bash -s -- --version vX.Y.Z
-  curl -fsSL https://plannotator.ai/install.sh | bash -s -- --no-extras --model-invocable none
+  curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash -s -- --version vX.Y.Z
+  curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash -s -- --no-extras --model-invocable none
   bash install.sh vX.Y.Z
 USAGE
 }
@@ -429,7 +429,7 @@ fi
 case "$(uname -s)" in
     Darwin) os="darwin" ;;
     Linux)  os="linux" ;;
-    *)      echo "Unsupported OS. For Windows, run: irm https://plannotator.ai/install.ps1 | iex" >&2; exit 1 ;;
+    *)      echo "Unsupported OS. For Windows, run: irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1 | iex" >&2; exit 1 ;;
 esac
 
 case "$(uname -m)" in
@@ -1948,7 +1948,7 @@ print_claude_plugin_manual_update() {
 }
 
 print_claude_plugin_marketplace_readd() {
-    echo "  claude plugin marketplace add backnotprop/plannotator"
+    echo "  claude plugin marketplace add Vorivant/plannotator"
     echo "  claude plugin update ${CLAUDE_PLUGIN_ID} --scope user"
 }
 
@@ -2912,10 +2912,10 @@ fi
 if [ "$skip_skills" -eq 0 ] && [ "$extras_choice" = "yes" ] && [ "$extras_present" -eq 0 ]; then
     if [ "$can_prompt" -eq 1 ] && command -v npx >/dev/null 2>&1; then
         echo "Launching the skills CLI for the extras (pick your agents in its UI)..."
-        npx skills add backnotprop/plannotator/apps/skills/extra --global < /dev/tty || \
-            echo "skills CLI did not complete — install later with: npx skills add backnotprop/plannotator/apps/skills/extra --global"
+        npx skills add Vorivant/plannotator/apps/skills/extra --global < /dev/tty || \
+            echo "skills CLI did not complete — install later with: npx skills add Vorivant/plannotator/apps/skills/extra --global"
     else
-        echo "Install the extras with: npx skills add backnotprop/plannotator/apps/skills/extra --global"
+        echo "Install the extras with: npx skills add Vorivant/plannotator/apps/skills/extra --global"
     fi
 fi
 
@@ -3942,7 +3942,7 @@ case "$claude_plugin_state" in
         ;;
     *)
         echo "Install the Claude Code plugin:"
-        echo "  /plugin marketplace add backnotprop/plannotator"
+        echo "  /plugin marketplace add Vorivant/plannotator"
         echo "  /plugin install plannotator@plannotator"
         echo ""
         echo "Updating the plugin? Run these in a terminal, then restart Claude Code:"
@@ -3961,7 +3961,7 @@ fi
 if [ "$skip_skills" -eq 0 ] && [ "$extras_choice" != "yes" ]; then
     echo ""
     echo "Optional skills (compound planning, setup-goal, visual explainer):"
-    echo "  npx skills add backnotprop/plannotator/apps/skills/extra --global"
+    echo "  npx skills add Vorivant/plannotator/apps/skills/extra --global"
 fi
 
 # Warn if plannotator is configured in both settings.json hooks AND the plugin (causes double execution)

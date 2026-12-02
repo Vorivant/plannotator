@@ -39,7 +39,7 @@ served="$work/served"
 mkdir -p "$served/dl/v999.0.0" "$served/api" "$work/home" "$work/tmp" "$work/data" "$work/bin"
 cat > "$served/install.sh" <<'SCRIPT'
 #!/bin/bash
-REPO="backnotprop/plannotator"
+REPO="Vorivant/plannotator"
 # Stand-in for install.sh (it names PLANNOTATOR_EXPECTED_SHA256, as the real one does).
 printf '%s\n' "$@" > "$HOME/installer-args"
 printf '%s' "${PLANNOTATOR_EXPECTED_SHA256:-}" > "$HOME/installer-pins"

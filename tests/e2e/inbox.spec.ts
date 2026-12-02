@@ -197,7 +197,7 @@ test('first run, nothing found: the first step offers Claude Code, Pi or OpenCod
   const step = empty.locator('.ib-cn');
   await expect(step.getByRole('heading', { name: 'Connect your first agent', exact: true })).toBeVisible();
   await expect(step.getByRole('radiogroup', { name: 'Your agent' }).getByRole('radio')).toHaveCount(3);
-  const install = 'claude plugin marketplace add backnotprop/plannotator\nclaude plugin install plannotator@plannotator';
+  const install = 'claude plugin marketplace add Vorivant/plannotator\nclaude plugin install plannotator@plannotator';
   await expect(step.locator('pre').first()).toHaveText(install);
   await step.getByRole('button', { name: 'Copy' }).first().click();
   await expect(step.getByRole('button', { name: 'Copied' })).toBeVisible();
