@@ -106,11 +106,34 @@ public enum TagRules {
     scalar.properties.isWhitespace || scalar.value == 0xFEFF
   }
 
-  /// A character the query takes: `[\w .-]` (ASCII letters, digits, `_`, a space, `.` and `-`).
-  private static func queryUnit(_ unit: UInt16) -> Bool {
-    switch unit {
-    case 0x30...0x39, 0x41...0x5A, 0x61...0x7A, 0x5F, 0x20, 0x2E, 0x2D: return true
-    default: return false
+  /// A character the query takes: `[\p{L}\p{M}\p{N}_ .-]` with the `u` flag (`MENTION_QUERY_RE`): a letter, mark or
+  /// number of any script, `_`, a space, `.` and `-`.
+  private static func queryScalar(_ scalar: Unicode.Scalar) -> Bool {
+    switch scalar.value {
+    case 0x5F, 0x20, 0x2E, 0x2D: return true
+    default: break
+    }
+    switch scalar.properties.generalCategory {
+    case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+      .nonspacingMark, .spacingMark, .enclosingMark,
+      .decimalNumber, .letterNumber, .otherNumber:
+      return true
+    default:
+      return false
+    }
+  }
+
+  /// Every code point in these UTF-16 units is one the query takes. Read per code point, as the `u` flag reads it, so
+  /// a letter outside the BMP counts; a lone surrogate is a code point no class here holds.
+  private static func queryUnits(_ units: ArraySlice<UInt16>) -> Bool {
+    var iterator = units.makeIterator()
+    var decoder = UTF16()
+    while true {
+      switch decoder.decode(&iterator) {
+      case .scalarValue(let scalar): if !queryScalar(scalar) { return false }
+      case .emptyInput: return true
+      case .error: return false
+      }
     }
   }
 
@@ -121,7 +144,7 @@ public enum TagRules {
     let end = min(max(caret, 0), units.count)
     var from: Int?
     for index in 0..<end where units[index] == 0x40 {
-      if units[(index + 1)..<end].allSatisfy(queryUnit) {
+      if queryUnits(units[(index + 1)..<end]) {
         from = index
         break
       }
