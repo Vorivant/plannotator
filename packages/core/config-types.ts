@@ -21,8 +21,9 @@ export interface ThemeConfig {
 }
 
 /**
- * The view an annotate session opens in (config.json `annotateView`): the
- * document toolbar's Wide, Focus or Edit. Config only; the UI never writes it.
+ * The view an annotate session (config.json `annotateView`) or a plan review
+ * (`planView`) opens in: the document toolbar's Wide, Focus or Edit. Config
+ * only; the UI never writes either key.
  */
 export const ANNOTATE_VIEWS = ['wide', 'focus', 'edit'] as const;
 export type AnnotateView = (typeof ANNOTATE_VIEWS)[number];

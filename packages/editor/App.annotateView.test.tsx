@@ -1,8 +1,8 @@
 /**
  * config.json `annotateView`: the view an annotate session opens in (the
- * document toolbar's Wide | Focus | Edit). Mounts the real App against a
- * stubbed /api/plan whose serverConfig carries the key, the way both server
- * runtimes send it.
+ * document toolbar's Wide | Focus | Edit), and its plan review twin
+ * `planView`. Mounts the real App against a stubbed /api/plan whose
+ * serverConfig carries the key, the way both server runtimes send it.
  *
  *  - set: the session opens in that view;
  *  - unset: exactly today (no view pressed, not editing);
@@ -10,7 +10,7 @@
  *    re-applied afterwards;
  *  - a view the document cannot use falls back to today's default silently
  *    (Edit on annotate-last, Edit while a saved draft is offered);
- *  - plan review ignores it.
+ *  - plan review ignores annotateView, and annotate ignores planView.
  */
 
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
@@ -119,6 +119,14 @@ const annotateFile = (serverConfig: Record<string, unknown>) => ({
   serverConfig,
 });
 
+// Plan review: the plan server names no mode for it.
+const planReview = (serverConfig: Record<string, unknown>) => ({
+  plan: "# A plan\n\nStep one.\n\n## Step two\n\nThe second step.\n",
+  origin: "claude-code",
+  sharingEnabled: false,
+  serverConfig,
+});
+
 const toolbarButton = (label: string): HTMLButtonElement | undefined =>
   Array.from(document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"))
     .find((button) => button.textContent?.trim() === label);
@@ -221,13 +229,37 @@ describe.if(hasDom)("config.json annotateView", () => {
   });
 
   test("plan review ignores it", async () => {
-    await mount({
-      plan: "# A plan\n\nStep one.\n",
-      origin: "claude-code",
-      sharingEnabled: false,
-      serverConfig: { annotateView: "focus" },
-    });
+    await mount(planReview({ annotateView: "focus" }));
     expect(document.body.textContent).toContain("Step one.");
+    expect(toolbarButton("Focus")).not.toBeUndefined();
     expect(pressed("Focus")).toBe(false);
+  });
+});
+
+describe.if(hasDom)("config.json planView", () => {
+  test("wide opens the plan review in Wide", async () => {
+    await mount(planReview({ planView: "wide" }));
+    expect(document.body.textContent).toContain("Step one.");
+    expect(pressed("Wide")).toBe(true);
+    expect(pressed("Focus")).toBe(false);
+    expect(editing()).toBe(false);
+  });
+
+  test("focus opens it in Focus", async () => {
+    await mount(planReview({ planView: "focus" }));
+    expect(pressed("Focus")).toBe(true);
+    expect(pressed("Wide")).toBe(false);
+  });
+
+  test("edit opens the plan in the editor", async () => {
+    await mount(planReview({ planView: "edit" }));
+    expect(editing()).toBe(true);
+    expect(toolbarButton("Done")).not.toBeUndefined();
+  });
+
+  test("an annotate session ignores it", async () => {
+    await mount(annotateFile({ planView: "wide" }));
+    expect(toolbarButton("Wide")).not.toBeUndefined();
+    expect(pressed("Wide")).toBe(false);
   });
 });
