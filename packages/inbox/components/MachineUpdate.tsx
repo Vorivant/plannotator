@@ -45,8 +45,8 @@ export const ASK_AGENT_TO_UPDATE_THREAD = 'Update Plannotator';
 /** Puts a version back with the install scripts' own version flag, for a machine whose new version does not start. */
 export function putBackCommands(version: string): { sh: string; ps: string } {
   return {
-    sh: `curl -fsSL https://plannotator.ai/install.sh | bash -s -- --version v${version}`,
-    ps: `& ([scriptblock]::Create((irm https://plannotator.ai/install.ps1))) -Version v${version}`,
+    sh: `curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash -s -- --version v${version}`,
+    ps: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1))) -Version v${version}`,
   };
 }
 
@@ -422,7 +422,7 @@ export function MachineUpdateDialog({ machine, snooze, onClose, onStartAgent }: 
   if (notice?.kind === 'failed') {
     return (
       <FailedDialog
-        update={{ current: from, releaseUrl: `https://github.com/backnotprop/plannotator/releases/tag/v${to}` }}
+        update={{ current: from, releaseUrl: `https://github.com/Vorivant/plannotator/releases/tag/v${to}` }}
         details={details ? { failure: details.failure ? { ...details.failure, log: details.log ?? '' } : null, log: details.log ?? '', command: details.command ?? '' } : null}
         home={null}
         machineName={name}

@@ -112,12 +112,12 @@ export const UPDATE_HINT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Release notes kept per version (the "What's New in" section onward). */
 export const RELEASE_NOTES_MAX_BYTES = 64 * 1024;
 
-const REPO = "backnotprop/plannotator";
+const REPO = "Vorivant/plannotator";
 export const DEFAULT_RELEASE_API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 /** GitHub's "latest release" link: answers 302 to `/releases/tag/vX.Y.Z`. The primary source. */
 export const DEFAULT_RELEASE_PAGE_URL = `https://github.com/${REPO}/releases/latest`;
-export const INSTALL_SH_URL = "https://plannotator.ai/install.sh";
-export const INSTALL_PS1_URL = "https://plannotator.ai/install.ps1";
+export const INSTALL_SH_URL = "https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh";
+export const INSTALL_PS1_URL = "https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1";
 export const PI_UPDATE_COMMAND = "pi update --extensions";
 export const CLAUDE_PLUGIN_UPDATE_COMMANDS = [
   "claude plugin marketplace update plannotator",

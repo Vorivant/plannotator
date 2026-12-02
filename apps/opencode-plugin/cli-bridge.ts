@@ -677,7 +677,7 @@ async function runPlannotatorCli(options: RunCliOptions): Promise<RunCliResult> 
           return;
         }
         if (processError?.code === "ENOENT") {
-          reject(new Error("Could not find the plannotator CLI. Install it with: curl -fsSL https://plannotator.ai/install.sh | bash"));
+          reject(new Error("Could not find the plannotator CLI. Install it with: curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash"));
           return;
         }
         if (processError) {

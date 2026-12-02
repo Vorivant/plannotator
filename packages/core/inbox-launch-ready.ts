@@ -6,7 +6,7 @@
 import type { InboxLaunchNotReady } from "./inbox-types";
 
 /** Plannotator's Claude Code plugin, as the connect steps install it. */
-export const INBOX_CLAUDE_PLUGIN_INSTALL = "claude plugin marketplace add backnotprop/plannotator\nclaude plugin install plannotator@plannotator";
+export const INBOX_CLAUDE_PLUGIN_INSTALL = "claude plugin marketplace add Vorivant/plannotator\nclaude plugin install plannotator@plannotator";
 export const INBOX_OPENCODE_PLUGIN_INSTALL = "opencode2 plugin add @plannotator/opencode";
 export const INBOX_OPENCODE_PLUGIN_UPDATE = "opencode2 plugin update @plannotator/opencode";
 
