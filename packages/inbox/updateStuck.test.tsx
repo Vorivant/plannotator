@@ -35,7 +35,7 @@ function render(node: React.ReactNode) {
   return host;
 }
 
-const COMMAND = 'curl -fsSL https://plannotator.ai/install.sh | bash';
+const COMMAND = 'curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash';
 const update = (state: InboxUpdate['state']): InboxUpdate => ({
   available: true,
   state,

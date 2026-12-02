@@ -178,7 +178,7 @@ describe("checking that fails for hours is shown, never silent", () => {
     expect(failing.error).toBe("release page didn't answer as expected");
     const about = await details(server);
     expect(about.check.failing?.since).toBe(failing.since);
-    expect(about.command).toContain("plannotator.ai/install.");
+    expect(about.command).toContain("Vorivant/plannotator/main/scripts/install.");
     // GitHub answers again: it goes, and the release shows.
     page = redirectTo("0.28.31");
     await advance(RELEASE_CHECK_RETRY_MS);

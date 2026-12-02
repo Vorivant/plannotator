@@ -537,7 +537,7 @@ jobs:
           try {
             & curl.exe -fsS --max-time 10 -o NUL https://api.github.com/
             if ($LASTEXITCODE -eq 0) { throw "api.github.com is still reachable, so this step would not exercise the fallback" }
-            $expected = (& curl.exe -fsSLI -o NUL -w "%{url_effective}" https://github.com/backnotprop/plannotator/releases/latest).Split('/')[-1]
+            $expected = (& curl.exe -fsSLI -o NUL -w "%{url_effective}" https://github.com/${{ github.repository }}/releases/latest).Split('/')[-1]
             if ($expected -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "could not read the latest tag from the release page: $expected" }
             $out = @(& cmd /c 'scripts\install.cmd --skip-attestation --skip-skills --skip-claude-plugin 2>&1')
             $code = $LASTEXITCODE
@@ -679,7 +679,7 @@ jobs:
           try {
             & curl.exe -fsS --max-time 10 -o NUL https://api.github.com/
             if ($LASTEXITCODE -eq 0) { throw "api.github.com is still reachable, so this step would not exercise the fallback" }
-            $expected = (& curl.exe -fsSLI -o NUL -w "%{url_effective}" https://github.com/backnotprop/plannotator/releases/latest).Split('/')[-1]
+            $expected = (& curl.exe -fsSLI -o NUL -w "%{url_effective}" https://github.com/${{ github.repository }}/releases/latest).Split('/')[-1]
             if ($expected -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "could not read the latest tag from the release page: $expected" }
             $out = @(& pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -SkipAttestation -SkipSkills -SkipClaudePlugin 2>&1)
             $code = $LASTEXITCODE

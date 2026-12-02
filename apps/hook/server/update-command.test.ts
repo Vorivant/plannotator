@@ -80,7 +80,7 @@ describe("plannotator update (seams)", () => {
 
   test("a binary the install script does not manage gets the command, not an install (exit 1)", async () => {
     expect(await run([], { execPath: "/opt/homebrew/bin/plannotator" })).toBe(1);
-    expect(err).toContain("curl -fsSL https://plannotator.ai/install.sh | bash");
+    expect(err).toContain("curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash");
     expect(installs).toEqual([]);
   });
 
@@ -136,8 +136,8 @@ describe("plannotator update (seams)", () => {
   test("an update that couldn't be downloaded: the old version still works, and the way out is shown", async () => {
     expect(await run([], { runInstaller: async () => 75 })).toBe(1);
     expect(err).toContain("Couldn't download the update. 0.28.10 is still installed and works. Try again later: plannotator update");
-    expect(err).toContain("If this keeps happening, install it yourself:\n  curl -fsSL https://plannotator.ai/install.sh | bash\n");
-    expect(err).toContain("or download it from https://github.com/backnotprop/plannotator/releases/tag/v0.28.11");
+    expect(err).toContain("If this keeps happening, install it yourself:\n  curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash\n");
+    expect(err).toContain("or download it from https://github.com/Vorivant/plannotator/releases/tag/v0.28.11");
     expect(err).toContain("update.log");
     expect(err).not.toContain("NODE_EXTRA_CA_CERTS");
   });
@@ -154,8 +154,8 @@ describe("plannotator update (seams)", () => {
   test("an untrusted certificate on macOS: the release page comes before the install command", async () => {
     const runInstaller = async (_: unknown, write: (t: string) => void) => (write(`${UPDATE_TLS_HINT.untrusted}\n`), 75);
     expect(await run([], { runInstaller, platform: "darwin" })).toBe(1);
-    const release = err.indexOf("download it from https://github.com/backnotprop/plannotator/releases/tag/v0.28.11");
-    const curl = err.indexOf("curl -fsSL https://plannotator.ai/install.sh");
+    const release = err.indexOf("download it from https://github.com/Vorivant/plannotator/releases/tag/v0.28.11");
+    const curl = err.indexOf("curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh");
     expect(release).toBeGreaterThan(-1);
     expect(curl).toBeGreaterThan(release);
     expect(err).toContain("NODE_EXTRA_CA_CERTS=/path/to/its-root.pem plannotator update");
@@ -269,7 +269,7 @@ describe.skipIf(process.platform === "win32")("plannotator update (process)", ()
           // checksums, exits as told. The first two lines are what
           // update-prepare requires of any script it saves.
           return new Response(
-            '#!/bin/bash\nREPO="backnotprop/plannotator"\n' +
+            '#!/bin/bash\nREPO="Vorivant/plannotator"\n' +
               (installerSleeps
                 ? `echo "fake installer started"\nsleep 30\n`
                 : `printf '%s\\n' "$@" > "$HOME/installer-args"\nprintf '%s' "$PLANNOTATOR_EXPECTED_SHA256" > "$HOME/installer-pins"\necho "fake installer ran"\nexit ${installerExit}\n`),
@@ -346,7 +346,7 @@ describe.skipIf(process.platform === "win32")("plannotator update (process)", ()
     const r = await cli();
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain("Couldn't download the update. 0.1.0 is still installed and works.");
-    expect(r.stderr).toContain("If this keeps happening, install it yourself:\n  curl -fsSL https://plannotator.ai/install.sh | bash\n");
+    expect(r.stderr).toContain("If this keeps happening, install it yourself:\n  curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash\n");
     expect(existsSync(join(home, "installer-args"))).toBe(false);
     expect(existsSync(join(dataDir, "update.lock"))).toBe(false);
     expect(JSON.parse(readFileSync(join(dataDir, "update-result.json"), "utf-8"))).toEqual({ version: "v9.9.9", exitCode: 75 });
@@ -381,11 +381,11 @@ describe.skipIf(process.platform === "win32")("plannotator update (process)", ()
       // macOS puts the release page first for an untrusted certificate (its curl still trusts emSign G3).
       if (process.platform === "darwin") {
         expect(refused.stderr).toContain(
-          "If this keeps happening, download it from https://github.com/backnotprop/plannotator/releases/tag/v9.9.9\nor install it yourself:\n  curl -fsSL https://plannotator.ai/install.sh | bash\n",
+          "If this keeps happening, download it from https://github.com/Vorivant/plannotator/releases/tag/v9.9.9\nor install it yourself:\n  curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash\n",
         );
       } else {
-        expect(refused.stderr).toContain("If this keeps happening, install it yourself:\n  curl -fsSL https://plannotator.ai/install.sh | bash\n");
-        expect(refused.stderr).toContain("or download it from https://github.com/backnotprop/plannotator/releases/tag/v9.9.9\n");
+        expect(refused.stderr).toContain("If this keeps happening, install it yourself:\n  curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash\n");
+        expect(refused.stderr).toContain("or download it from https://github.com/Vorivant/plannotator/releases/tag/v9.9.9\n");
       }
       expect(refused.stderr).toContain("  NODE_EXTRA_CA_CERTS=/path/to/its-root.pem plannotator update\n");
       expect(existsSync(join(dataDir, "update.lock"))).toBe(false);
@@ -467,7 +467,7 @@ describe.skipIf(process.platform === "win32")("update-prepare through the CLI en
       port: 0,
       fetch(req) {
         const path = new URL(req.url).pathname;
-        if (path === "/install.sh") return new Response('#!/bin/bash\nREPO="backnotprop/plannotator"\n# PLANNOTATOR_EXPECTED_SHA256\n');
+        if (path === "/install.sh") return new Response('#!/bin/bash\nREPO="Vorivant/plannotator"\n# PLANNOTATOR_EXPECTED_SHA256\n');
         if (sumsUp && path.endsWith(".sha256")) return new Response(`${"d".repeat(64)}  x\n`);
         return new Response("not found", { status: 404 });
       },
