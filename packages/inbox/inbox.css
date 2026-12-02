@@ -6830,7 +6830,7 @@ ol.ib-rl-two .ib-rw-cmd { font-weight: 400; margin-top: 6px; }
 .ib-st-asof::before { content: "·"; margin: 0 6px 0 1px; }
 .ib-st-grow { flex: 1; }
 /* An ended session's list beside a live one (#4271): its head alone, a button that opens its rows. */
-.pn-inbox .ib-st-fold { width: 100%; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; border-radius: 6px; }
+.pn-inbox .ib-st-fold { width: 100%; text-align: start; cursor: pointer; border-radius: 6px; }
 @media (hover: hover) { .pn-inbox .ib-st-fold:hover { background: var(--ib-hover); } }
 .pn-inbox .ib-st-fold:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .ib-st-x { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; color: var(--muted-foreground); margin-right: -6px; }
