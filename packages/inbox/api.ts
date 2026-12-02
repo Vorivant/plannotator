@@ -7,7 +7,7 @@
 
 import type { InboxCloudAgentView, InboxCloudPreset, InboxCloudSetup } from '@plannotator/core/inbox-cloud';
 import type { InboxSidebarLayout } from '@plannotator/core/inbox-sidebar';
-import { inboxCommentPicture, type DecisionDataSummary, type InboxActionOutcome, type InboxAgentFaceChange, type InboxPriorityBefore, type InboxPullAsk, type InboxPullRiskAuto, type InboxFileContents, type InboxPullDetailsAnswer, type InboxPullDiffAnswer, type InboxPullDiffScope, type InboxPullRiskAnswer, type InboxPullRiskModels, type InboxPullsAnswer, type InboxReviewChanges, type InboxReviewChangesAnswer, type InboxReviewLinkAnswer, type InboxReviewsAnswer, type InboxTidyPlan, type InboxTidyRun, type InboxActivityModel } from '@plannotator/core/inbox-types';
+import { inboxCommentPicture, type DecisionDataSummary, type InboxActionOutcome, type InboxAgentFaceChange, type InboxPriorityBefore, type InboxPullAsk, type InboxPullRiskAuto, type InboxFileContents, type InboxPullDetailsAnswer, type InboxPullDiffAnswer, type InboxPullDiffScope, type InboxPullRiskAnswer, type InboxPullRiskModels, type InboxPullsAnswer, type InboxReviewChanges, type InboxReviewChangesAnswer, type InboxReviewLinkAnswer, type InboxReviewsAnswer, type InboxSettingsPromptSwitches, type InboxTidyPlan, type InboxTidyRun, type InboxActivityModel } from '@plannotator/core/inbox-types';
 import type { FaviconStyle } from '@plannotator/core/favicon';
 import type { InboxShowMeTarget } from '@plannotator/core/inbox-review';
 import type { SystemSetup, SystemSetupAnswer, SystemSetupInput } from '@plannotator/core/inbox-system-setup';
@@ -319,7 +319,7 @@ export interface InboxCookieHost {
   url_host: string | null;
 }
 
-export interface SettingsModel {
+export interface SettingsModel extends InboxSettingsPromptSwitches {
   serverSession: string;
   /** Absent from an Inbox that predates "Over your tailnet". */
   tailscale?: TailscaleSettings;

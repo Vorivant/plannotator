@@ -55,12 +55,15 @@ class SilentEventSource {
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
+/** The server's serverConfig for the next load: config.json's prompt switches (#4305) ride on it. */
+let serverConfig: Record<string, unknown> = {};
+
 const stubFetch: typeof fetch = async (input) => {
   const rawUrl = input instanceof Request ? input.url : String(input);
   if (rawUrl.startsWith("https://api.github.com/")) return new Response(null, { status: 404 });
   const url = new URL(rawUrl, "http://localhost");
   if (url.pathname === "/api/plan") {
-    return Response.json({ plan: "# Session document\n\nA paragraph to review.", origin: "codex", sharingEnabled: false, serverConfig: {} });
+    return Response.json({ plan: "# Session document\n\nA paragraph to review.", origin: "codex", sharingEnabled: false, serverConfig });
   }
   if (url.pathname === "/api/ai/capabilities") return Response.json({ available: false, providers: [] });
   if (url.pathname === "/api/draft") return Response.json({ error: "Not found" }, { status: 404 });
@@ -112,6 +115,7 @@ describe.if(hasDom)("plan look: the one-time move to Clean", () => {
     // One store per process: start every test from a page load that resolved Clean.
     configModule?.configStore.seed("gridEnabled", false);
     memory.clear();
+    serverConfig = {};
   });
 
   afterEach(async () => {
@@ -211,5 +215,26 @@ describe.if(hasDom)("plan look: the one-time move to Clean", () => {
   test("a first run gets the first-run chooser, not the notice", async () => {
     await mountApp();
     expect(dialog()?.getAttribute("data-plan-look-prompt")).toBe("first-run");
+  });
+
+  test("config.json showOnboarding false (#4305): a first run gets no chooser and records nothing, so it is asked once taken out", async () => {
+    serverConfig = { showOnboarding: false };
+    await mountApp();
+    expect(document.body.textContent).toContain("Session document");
+    expect(dialog()).toBeNull();
+    expect(memory.has(V2_KEY)).toBe(false);
+
+    await unmountApp();
+    serverConfig = {};
+    await mountApp();
+    expect(dialog()?.getAttribute("data-plan-look-prompt")).toBe("first-run");
+  });
+
+  test("neither switch keeps the move-to-Clean notice closed: it tells the person their look was changed", async () => {
+    memory.set(V1_KEY, "true");
+    memory.set(GRID_KEY, "true");
+    serverConfig = { showOnboarding: false, showPromotions: false };
+    await mountApp();
+    expect(dialog()?.getAttribute("data-plan-look-prompt")).toBe("moved");
   });
 });

@@ -128,7 +128,7 @@ import { inboxAppShortcuts } from './shortcuts/app.shortcuts';
 import { ShortcutMap } from './components/ShortcutMap';
 import { EmptyState } from './components/EmptyState';
 import { Icon } from './icons';
-import { TourBar, TourCoach, TourLoading, TourMain, TourNavigation, loadTour, tourComposeBody, tourComposeTransport, tourView, useReducedMotion, useTourFixture, useTourReplay } from './tour/Tour';
+import { TourBar, TourCoach, TourLoading, TourMain, TourNavigation, tourComposeBody, tourComposeTransport, tourView, useReducedMotion, useTourFixture, useTourReplay } from './tour/Tour';
 import { TourEntry, tourEntryModel } from './tour/TourEntry';
 import { TOUR_FIT_LINES, TOUR_FIT_TITLE, TourIntro } from './tour/Fit';
 import { TOUR_COMPOSE_STEP, TOUR_FIRST_QUESTION_PROMPT, TOUR_PROJECT_ID, TOUR_SETTINGS_STEP, TOUR_START, TOUR_STEPS, TOUR_THREAD, tourCanBack, tourCanForward, tourCoach, tourCoachSpeech, tourReducer, type TourAction, type TourDegraded, type TourUi } from './tour/model';
@@ -191,7 +191,8 @@ import { STALE_HEALTH_MS, useStalePage } from './stalePage';
 import { StalePageNotice } from './components/StalePageNotice';
 import { ReconnectingLine, useReconnectLineShown } from './components/ReconnectingLine';
 import { InboxToast, type InboxToastModel, toastSpeech } from './components/Toast';
-import { saveTour as saveTourChange, TOUR_DECIDED_COOKIE } from './tour/saveTour';
+import { saveTour as saveTourChange } from './tour/saveTour';
+import { useTourEntry } from './app/useTourEntry';
 import { focusFirst, landFocusAfterTour } from './focusLanding';
 import { projectWrites } from './projectWrites';
 import { priorityWrites } from './priorityWrites';
@@ -694,6 +695,7 @@ function Inbox() {
   const [openThreadCovered, setOpenThreadCovered] = useState(false);
   const notifications = useInboxNotifications({
     settings: settings?.notifications ?? null,
+    onboarding: settings?.show_prompts?.onboarding !== false,
     // Agent news rings the doorbell by its rules and the person's choice (sound.ts); notices it rang for are silent.
     onAgentNews: sound.arrived,
     // Another Inbox tab in front raises what arrives; this one stays quiet.
@@ -4352,25 +4354,13 @@ function Inbox() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notifyAgain, route.thread, notifyAgainThread]);
-  // The first-run screen opens on the entry screen until the tour was started, finished or left (Two paths).
-  const tourDecided =
-    !!settings?.tour && (settings.tour.finished_at !== null || settings.tour.skipped_at !== null || storage.getItem(TOUR_DECIDED_COOKIE) !== null);
   // The first-run screen drew without the settings (their read failed or was late): it stays, and once the
   // settings come it gains its quiet "Take the tour" line rather than turning into the entry screen under the person.
   const firstRunDrawnBare = useRef(false);
   // The Inbox for code review only (reviewOnly.ts): Reviews is home, and neither the tour's entry screen nor the agent note's dialog shows.
   const reviewOnly = useReviewOnly(settings, route);
-  const showTourEntry = firstRun && !!settings?.tour && !tourDecided && !firstRunDrawnBare.current && !tourUnavailable && !reviewOnly;
-  // The entry screen loads the tour while it shows, so Start is at once; content that cannot be had takes the
-  // entry screen away before anyone presses Start (the first-run screen shows instead).
-  useEffect(() => {
-    if (!showTourEntry) return;
-    let gone = false;
-    void loadTour().then((fixture) => !gone && fixture === null && setTourUnavailable(true));
-    return () => {
-      gone = true;
-    };
-  }, [showTourEntry]);
+  // The first-run screen opens on the tour's entry screen until the tour was started, finished or left (Two paths).
+  const showTourEntry = useTourEntry({ firstRun, settings, drawnBare: firstRunDrawnBare.current, unavailable: tourUnavailable, onUnavailable: () => setTourUnavailable(true), reviewOnly });
   // Code review's one-time offer (approval "code-review-offer-card"; codeReviewOffer.ts): the line's day-0 slot, armed
   // from `reveal.next`, at once once the tour's screens are gone and the page is clear; the agent note waits for it.
   // The welcome to the code review Inbox (reviewOnly.ts `useReviewWelcome`) goes the same way, on Reviews, first in the line.

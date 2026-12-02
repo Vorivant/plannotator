@@ -49,7 +49,7 @@ import {
 import { homedir, hostname, uptime } from "node:os";
 import { join, posix, win32 } from "node:path";
 import { getPlannotatorDataDir } from "@plannotator/shared/data-dir";
-import { loadConfig, resolveAutoUpdate, resolveUpdateCheck } from "@plannotator/shared/config";
+import { loadConfig, resolveAutoUpdate, resolveShowUpdateSuccessToast, resolveUpdateCheck, type PlannotatorConfig } from "@plannotator/shared/config";
 import {
   buildUpdateAdvert,
   cachedLatestTag,
@@ -1298,16 +1298,28 @@ export function getAutoUpdateAdvert(): {
   };
 }
 
+/**
+ * The notice the person asked to see: "Updated to vX" only while config.json `showUpdateSuccessToast` is not false.
+ * A failure always shows. Pure.
+ */
+export function noticeToShow(notice: AutoUpdateNotice | undefined, config: PlannotatorConfig): AutoUpdateNotice | undefined {
+  if (notice?.kind === "updated" && !resolveShowUpdateSuccessToast(config)) return undefined;
+  return notice;
+}
+
 /** The notice for the UI, or undefined (always undefined outside the compiled CLI). */
 export function getAutoUpdateNotice(): AutoUpdateNotice | undefined {
   if (!noticeVersion) return undefined;
   try {
     const dataDir = getPlannotatorDataDir();
-    return deriveAutoUpdateNotice(
-      readAutoUpdateState(dataDir),
-      readAutoUpdateResult(dataDir),
-      noticeVersion,
-      autoUpdatePaths(dataDir).log,
+    return noticeToShow(
+      deriveAutoUpdateNotice(
+        readAutoUpdateState(dataDir),
+        readAutoUpdateResult(dataDir),
+        noticeVersion,
+        autoUpdatePaths(dataDir).log,
+      ),
+      loadConfig({ quiet: true }),
     );
   } catch {
     return undefined;

@@ -91,6 +91,27 @@ describe("who: release builds only", () => {
     expect(starAskEnabled({ CI: "true", PLANNOTATOR_TEST_SANDBOX: "1", PLANNOTATOR_STAR_ASK_PREVIEW: "1" }, true)).toBe(false);
   });
 
+  test("promotions off (config.json showPromotions: false): never, release or preview", () => {
+    expect(starAskEnabled({}, true, false)).toBe(false);
+    expect(starAskEnabled({ PLANNOTATOR_TEST_SANDBOX: "1", PLANNOTATOR_STAR_ASK_PREVIEW: "1" }, true, false)).toBe(false);
+    expect(starAskEnabled({}, true, true)).toBe(true);
+  });
+
+  test("by default it reads showPromotions from config.json on every call", () => {
+    const saved = process.env.PLANNOTATOR_DATA_DIR;
+    const dir = mkdtempSync(join(tmpdir(), "star-ask-promotions-"));
+    try {
+      process.env.PLANNOTATOR_DATA_DIR = dir;
+      writeFileSync(join(dir, "config.json"), JSON.stringify({}));
+      expect(starAskEnabled({}, true)).toBe(true);
+      writeFileSync(join(dir, "config.json"), JSON.stringify({ showPromotions: false }));
+      expect(starAskEnabled({}, true)).toBe(false);
+    } finally {
+      if (saved === undefined) delete process.env.PLANNOTATOR_DATA_DIR;
+      else process.env.PLANNOTATOR_DATA_DIR = saved;
+    }
+  });
+
   test("this test process is never a release, and a host's word overrides the compiled-in mark", () => {
     expect(starAskEnabled(process.env)).toBe(false);
     setStarAskRelease(true);

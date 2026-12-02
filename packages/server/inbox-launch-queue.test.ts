@@ -80,6 +80,11 @@ describe("the launch dialog in the Inbox's line", () => {
     }
   });
 
+  test("the welcome as wired: kept closed by config.json showOnboarding false (#4305), it never holds the launch back", () => {
+    const w = withWelcome({ inboxReviewOnly: true, inboxReviewWelcome: { dueAt }, showOnboarding: false });
+    expect([w.queue.due(), w.queue.holdsLine()]).toEqual([true, true]);
+  });
+
   test("the welcome as wired: next without its moment past the line's patience (only thread links opened), the launch is no longer held behind it", () => {
     const waiting = new Date(START - REVEAL_PATIENCE_MS + 3600_000).toISOString();
     const w = withWelcome({ inboxReviewOnly: true, inboxReviewWelcome: { dueAt }, inboxReveals: { waitingSince: { review_welcome: waiting } } });

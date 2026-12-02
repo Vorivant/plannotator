@@ -15,7 +15,7 @@
  * person was in the mode at some point (the row shows then, so they can switch back and forth).
  */
 import type { InboxCapabilitySetKey } from "@plannotator/core/inbox-types";
-import type { PlannotatorConfig } from "@plannotator/shared/config";
+import { resolveShowOnboarding, type PlannotatorConfig } from "@plannotator/shared/config";
 import { inboxAgentWords, type InboxAgentWords } from "@plannotator/shared/inbox/connection";
 import { REVEAL_PATIENCE_MS } from "@plannotator/shared/inbox/reveals";
 import { InboxError } from "@plannotator/shared/inbox/schema";
@@ -70,11 +70,12 @@ export function createReviewOnly(host: ReviewOnlyHost) {
      * The welcome goes before the launch dialog (inbox-launch-queue.ts `after`) only while it is due and can still
      * show: open for the line, unshown, in a build that keeps the line, and not yet past the line's patience as its
      * next dialog (someone who only ever opens thread links never reaches Reviews, where it opens). Past that, the
-     * launch is not held behind it any longer.
+     * launch is not held behind it any longer. Nor while config.json `showOnboarding: false` keeps it closed (#4305).
      */
     welcomeAhead: (): boolean => {
       const config = host.load();
       if (host.release !== true || !on() || typeof config.inboxReviewWelcome?.dueAt !== "string" || config.inboxReveals?.review_welcome?.shownAt) return false;
+      if (!resolveShowOnboarding(config)) return false;
       const reveals = config.inboxReveals;
       const since = Date.parse(reveals?.waitingSince?.review_welcome ?? "");
       return !Number.isFinite(since) || (host.now ?? Date.now)() - since < REVEAL_PATIENCE_MS;

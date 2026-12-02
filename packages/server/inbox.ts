@@ -141,6 +141,8 @@ import {
   inboxToolWith,
   configuredInboxReminder,
   resolveInboxReminder,
+  resolveShowOnboarding,
+  resolveShowPromotions,
   type InboxToolHost,
   type PlannotatorConfig,
   type ThemeConfig,
@@ -3000,6 +3002,21 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
   };
 
   /**
+   * config.json's prompt switches (#4305), read live. `showOnboarding: false` keeps the first-run prompts closed: the
+   * tour's entry screen and the notification ask (the page reads `show_prompts`), the tips, the agent note's ask and
+   * the code review welcome. `showPromotions: false` keeps the line's feature dialogs closed (every entry of
+   * shared/inbox/reveals.ts but the welcome), the star ask (star-ask.ts), the grill-me tip and the launch dialog
+   * (launch-switch.ts asks nothing then). A prompt kept closed is never claimed, stamped or counted as waiting, so
+   * switched back on, each comes as it would have. The "Update Claude Code" alert is neither: it always shows.
+   */
+  const promptsShown = (): { onboarding: boolean; promotions: boolean } => {
+    const config = loadConfig({ quiet: true });
+    return { onboarding: resolveShowOnboarding(config), promotions: resolveShowPromotions(config) };
+  };
+  /** A dialog of the line may show: the code review welcome is onboarding, every other entry a promotion. */
+  const lineDialogShown = (id: RevealId, shown = promptsShown()): boolean => (id === "review_welcome" ? shown.onboarding : shown.promotions);
+
+  /**
    * The Inbox's sound (the "Ding-dong"), resolved from config.json: on, at
    * 60, for every agent message, unless set. `dialog_shown_for`: the version the one-time dialog was
    * shown for, or that a fresh install was marked with; null while it never
@@ -3392,7 +3409,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
    * so two claims cannot interleave.
    */
   const claimSoundDialog = (load: string | null = null): boolean => {
-    if (!soundState().dialog_due) return false;
+    if (!soundState().dialog_due || !lineDialogShown("sound")) return false;
     // The line of one-time dialogs (shared/inbox/reveals.ts): 40 minutes apart, on any load.
     if (!lineFree("spaced", load)) return false;
     const { dialogDueFor, ...rest } = savedSound();
@@ -3480,7 +3497,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
    * No await between the read and the write, so two claims cannot interleave.
    */
   const claimListIntro = (load: string | null = null): boolean => {
-    if (!listIntroState().due || !lineFree("spaced", load)) return false;
+    if (!listIntroState().due || !lineDialogShown("list_intro") || !lineFree("spaced", load)) return false;
     const at = new Date().toISOString();
     // A one-time announcement: it keeps the line's day and spacing (shared/inbox/reveals.ts). A dev build never stamps
     // that clock.
@@ -4088,8 +4105,11 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
       launchDue: launchQueue.holdsLine(),
     };
     // The offers, each one's "undecided" while unshown. They read the state above (Routines' walk waits while the line
-    // would refuse it anyway), so they come after it.
-    for (const [id, undecided] of Object.entries(lineOffers)) open[id as RevealId] = !lineOfferSaved(id as RevealId)?.shownAt && undecided!(state, now);
+    // would refuse it anyway), so they come after it. config.json's prompt switches (`promptsShown`): a dialog kept
+    // closed is never next, ahead or aside, and an offer kept closed is not even read.
+    const switches = promptsShown();
+    for (const [id, undecided] of Object.entries(lineOffers)) open[id as RevealId] = lineDialogShown(id as RevealId, switches) && !lineOfferSaved(id as RevealId)?.shownAt && undecided!(state, now);
+    for (const id of Object.keys(open) as RevealId[]) if (open[id] && !lineDialogShown(id, switches)) open[id] = false;
     // Code review only (inboxAgentWords): no dialog offers a full-Inbox feature (each stays open for the full Inbox).
     const words = reviewOnly.words();
     for (const id of Object.keys(open) as RevealId[]) if (open[id] && !words.reveal(id)) open[id] = false;
@@ -4142,7 +4162,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     if (id === "agent_note") return claimAgentNote(load, agents);
     if (id === "snooze") return claimSnoozeIntro(load);
     const undecided = lineOffers[id];
-    if (!undecided || !snoozeIntroRelease) return false;
+    if (!undecided || !snoozeIntroRelease || !lineDialogShown(id)) return false;
     if (key && lineOfferSaved(id)?.key === key) return undecided();
     const now = new Date();
     // A theme picked elsewhere (plan review, code review) since the last look: marked now, so the claim is refused for good.
@@ -4182,6 +4202,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
    * build keeps no line: always yes.
    */
   const claimAgentNote = (load: string | null, agents: string[] | null): boolean => {
+    if (!promptsShown().onboarding) return false;
     if (!snoozeIntroRelease) return true;
     const saved = loadConfig().inboxReveals;
     if (!revealAgentNoteNew(saved?.agentNote?.shownFor, agents) || !lineFree("setup", load)) return false;
@@ -4213,6 +4234,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     if (line.kind === "message" && line.record.launch !== undefined && line.record.thread_id === line.record.id) keepLaunchedOnce();
   });
   const claimLaunchTip = (key: string | null): boolean => {
+    if (!promptsShown().onboarding) return false;
     const at = new Date().toISOString();
     const claim = launchTipClaim(launchTipState(), key, at);
     if (!claim.save) return claim.show;
@@ -4243,6 +4265,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
   connectPillOff.check();
   /** `step`: held for that page until it says the card was seen (seen-tip.ts); none: an older page, stamped now. */
   const claimSidebarTip = (key: string | null, step: SeenTipStep | null): boolean => {
+    if (!promptsShown().onboarding) return false;
     const at = new Date().toISOString();
     const claim = sidebarTipClaim(sidebarTipState(), key, at, step);
     if (!claim.save) return claim.show;
@@ -4277,6 +4300,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
       if (save) saveConfig({ inboxReveals: { ...loadConfig().inboxReveals, band_tip: save } });
       return false;
     }
+    if (!promptsShown().onboarding) return false;
     const claim = bandTipClaim(bandTipState(), key, at);
     if (!claim.save) return claim.show;
     saveConfig({ inboxReveals: { ...loadConfig().inboxReveals, band_tip: claim.save } });
@@ -4298,6 +4322,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     saved: loadConfig().inboxReveals?.search_tip,
   });
   const claimSearchTip = (key: string | null): boolean => {
+    if (!promptsShown().onboarding) return false;
     const at = new Date().toISOString();
     const claim = searchTipClaim(searchTipState(), key, at);
     if (!claim.save) return claim.show;
@@ -4321,6 +4346,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
   });
   /** `step`: held for that page until it says the card was seen (seen-tip.ts); none: an older page, stamped now. */
   const claimTicksTip = (key: string | null, step: SeenTipStep | null): boolean => {
+    if (!promptsShown().onboarding) return false;
     const at = new Date().toISOString();
     const claim = ticksTipClaim(ticksTipState(), key, at, step);
     if (!claim.save) return claim.show;
@@ -4353,6 +4379,8 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     const now = new Date();
     const state = revealState(now, load);
     const next = revealNow(load, { now, state });
+    // The setup ask and the tips are onboarding (`promptsShown`); the line's own entries are gated in `revealState`.
+    const onboarding = promptsShown().onboarding;
     return {
       next,
       ahead: snoozeIntroRelease ? revealAhead(state, now, revealTable) : [],
@@ -4360,7 +4388,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
       aside: snoozeIntroRelease ? revealAsideNow(state, now, revealTable) : [],
       // Day 0's setup asks: this computer's, and its owner's on their other devices (owner ruling 2026-11-11).
       // Code review only: no note is wanted, so the agent note's setup dialog never asks (inboxAgentWords `notes`).
-      setup: reviewOnly.words().notes && revealLineFree("setup", state, now),
+      setup: onboarding && reviewOnly.words().notes && revealLineFree("setup", state, now),
       line: snoozeIntroRelease,
       // How long until a date can change the line (reveals.ts `revealAgainAt`: the gap's end, a Not now's, a tenure),
       // null when none can: a page left loaded asks again once, then, and keeps no other timer for the line.
@@ -4369,15 +4397,15 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
       // A kept launch that starts later names its start too (inbox-launch-queue.ts `startsIn`).
       again_in: soonest(snoozeIntroRelease ? againIn(revealAgainAt(waitingFrom(state, now), now, revealTable), now) : null, launchQueue.startsIn(now.getTime())),
       // The Launch tip (outside the line): compose may claim it at the first plain New message.
-      launch_tip: launchTipDue(launchTipState()) && revealLineFree("setup", state, now),
+      launch_tip: onboarding && launchTipDue(launchTipState()) && revealLineFree("setup", state, now),
       // The Sidebar tip (outside the line): the page may claim it at a calm moment beside the open sidebar.
-      sidebar_tip: sidebarTipDue(sidebarTipState(), now.toISOString()) && revealLineFree("setup", state, now),
+      sidebar_tip: onboarding && sidebarTipDue(sidebarTipState(), now.toISOString()) && revealLineFree("setup", state, now),
       // The Group tip (outside the line): the page may claim it at the first hover of a band with a menu.
-      band_tip: bandTipDue(bandTipState(), now.toISOString()) && revealLineFree("setup", state, now),
+      band_tip: onboarding && bandTipDue(bandTipState(), now.toISOString()) && revealLineFree("setup", state, now),
       // The Search tip (outside the line): the search palette may claim it as it opens.
-      search_tip: searchTipDue(searchTipState(), now.toISOString()) && revealLineFree("setup", state, now),
+      search_tip: onboarding && searchTipDue(searchTipState(), now.toISOString()) && revealLineFree("setup", state, now),
       // The message rail tip (outside the line): the page may claim it beside the first thread that draws a rail.
-      ticks_tip: ticksTipDue(ticksTipState(), now.toISOString()) && revealLineFree("setup", state, now),
+      ticks_tip: onboarding && ticksTipDue(ticksTipState(), now.toISOString()) && revealLineFree("setup", state, now),
       // The launch dialog (launch-switch.ts): due on this computer, so the page claims it now (`/api/inbox/launch-switch`).
       launch: launchQueue.due(),
     };
@@ -4570,6 +4598,8 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     thread_ticks: { on: threadTicksOn() },
     /** The onboarding tour: started, finished or skipped, and whether the first real thread offers notifications once more. */
     tour: tourState(),
+    /** config.json's prompt switches (`promptsShown`): the page keeps the tour's entry screen and the notification ask closed while `onboarding` is false. */
+    show_prompts: promptsShown(),
     /** Settings → Prompts: the Inbox reminder and the plan, review and annotate prompts. */
     prompts: promptsState(),
     ...(withStore ? { store: perfPhase("disk", () => store.diskUsage()) } : {}),
@@ -6347,7 +6377,8 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     // It goes last: the sound dialog first, and the list dialog while it can show (due, and the five threads it waits
     // for: below that it is due but no page shows it, so it never holds voice back); and the line's day, load and
     // spacing (shared/inbox/reveals.ts).
-    otherDialogDue: (load) => soundState().dialog_due || listIntroWaits() || !lineFree("spaced", load),
+    // And never while config.json keeps promotions closed (`promptsShown`).
+    otherDialogDue: (load) => !lineDialogShown("voice") || soundState().dialog_due || listIntroWaits() || !lineFree("spaced", load),
     lineStamp: (at, load) => lineStamp(at, true, load),
     json,
     readBody,

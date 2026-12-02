@@ -132,6 +132,26 @@ describe.if(hasDom)("permission mode first-run chooser", () => {
     expect(document.body.textContent).not.toContain(DIALOG_HEADING);
   });
 
+  // #4305: config.json `showOnboarding: false` (the server's serverConfig carries it) keeps first-run prompts closed.
+  test("config.json showOnboarding false never offers it and records nothing, so it is asked again once taken out", async () => {
+    await mount({ plan: "# Plan\n\nBody.\n", origin: "claude-code", sharingEnabled: false, serverConfig: { showOnboarding: false } });
+
+    expect(document.body.textContent).toContain("Body.");
+    expect(document.body.textContent).not.toContain(DIALOG_HEADING);
+    expect(memory.has("plannotator-permission-mode-configured")).toBe(false);
+
+    if (root) await act(async () => root?.unmount());
+    host?.remove();
+    await mount({ plan: "# Plan\n\nBody.\n", origin: "claude-code", sharingEnabled: false, serverConfig: {} });
+    expect(document.body.textContent).toContain(DIALOG_HEADING);
+  });
+
+  test("config.json showPromotions false still offers it: a first-run chooser is not a promotion", async () => {
+    await mount({ plan: "# Plan\n\nBody.\n", origin: "claude-code", sharingEnabled: false, serverConfig: { showPromotions: false } });
+
+    expect(document.body.textContent).toContain(DIALOG_HEADING);
+  });
+
   test("an annotate session never offers it", async () => {
     await mount({
       plan: "# Notes\n\nBody.\n",

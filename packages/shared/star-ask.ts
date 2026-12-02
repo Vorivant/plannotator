@@ -27,7 +27,7 @@
  * the repository. The result stays in config.json and goes nowhere else.
  */
 import { spawn } from "node:child_process";
-import { loadConfig, saveConfig, type PlannotatorConfig } from "./config";
+import { loadConfig, resolveShowPromotions, saveConfig, type PlannotatorConfig } from "./config";
 import { dailyPingAge, firstUseWeek, isMarkedReleaseBuild, readDailyPingState, utcDay } from "./daily-ping";
 import { getPlannotatorDataDir } from "./data-dir";
 
@@ -98,13 +98,19 @@ export function starAskRelease(): boolean {
 }
 
 /**
- * The ask may run in this process at all: a release build, outside CI. Under the test sandbox (PLANNOTATOR_TEST_SANDBOX
- * or NODE_ENV=test) never, unless PLANNOTATOR_STAR_ASK_PREVIEW=1 asks for it (a scratch build's pictures, e2e; gh is
- * faked there).
+ * The ask may run in this process at all: a release build, outside CI, with promotions on (config.json
+ * `showPromotions`, read on every call). Under the test sandbox (PLANNOTATOR_TEST_SANDBOX or NODE_ENV=test) never,
+ * unless PLANNOTATOR_STAR_ASK_PREVIEW=1 asks for it (a scratch build's pictures, e2e; gh is faked there).
  */
-export function starAskEnabled(env: NodeJS.ProcessEnv = process.env, release: boolean = starAskRelease()): boolean {
+export function starAskEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+  release: boolean = starAskRelease(),
+  promotions: boolean = resolveShowPromotions(loadConfig({ quiet: true })),
+): boolean {
   // CI first: no preview flag can turn it on where a bot's gh login could star the repository.
   if (env.CI) return false;
+  // Promotions off: never asked, on any surface, preview or not.
+  if (!promotions) return false;
   if (env.PLANNOTATOR_TEST_SANDBOX || env.NODE_ENV === "test") return env.PLANNOTATOR_STAR_ASK_PREVIEW === "1";
   return release;
 }

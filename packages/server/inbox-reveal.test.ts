@@ -1792,3 +1792,78 @@ describe('"Update Claude Code to use the Inbox" (old_claude_code): an alert outs
     expect(w.saved().inboxReveals.old_claude_code).toBeUndefined();
   });
 });
+
+describe("config.json's prompt switches (#4305): a prompt kept closed is never offered, claimed or stamped", () => {
+  const KEY = "prompt-switch-key-1";
+  /** A hand edit of config.json: `undefined` takes the key out, as a person turning the switch back on by deleting it. */
+  const edit = (dataDir: string, patch: Record<string, unknown>) => {
+    const path = join(dataDir, "config.json");
+    const config = { ...JSON.parse(readFileSync(path, "utf8")), ...patch };
+    for (const key of Object.keys(patch)) if (patch[key] === undefined) delete config[key];
+    writeFileSync(path, JSON.stringify(config));
+  };
+  const answer = async (response: Response) => ((await response.json()) as Json).show as boolean;
+
+  test("showPromotions: false: no dialog of the line is next or ahead and none can be claimed, nothing is written; the tips stay; taken out, each comes as it would have", async () => {
+    const w = await world({ viewChoice: "open", config: { showPromotions: false, inboxLaunch: { enabled: true } } });
+    const settings = await w.settings();
+    expect(settings.show_prompts).toEqual({ onboarding: true, promotions: false });
+    // No date can bring one back either, so a page keeps no timer for the line.
+    expect(settings.reveal).toMatchObject({ next: null, ahead: [], aside: [], again_in: null });
+    // The first-run tips are onboarding, not promotions.
+    expect(settings.reveal).toMatchObject({ setup: true, launch_tip: true, sidebar_tip: true });
+    const before = savedBytes(w.dataDir);
+    for (const id of ["board", "view_choice", "steps"]) expect([id, (await w.claim(id, KEY)).show]).toEqual([id, false]);
+    expect(savedBytes(w.dataDir)).toBe(before);
+    // Never marked seen: with the key taken out, the Board is next and the view choice ahead, as on any day 4.
+    edit(w.dataDir, { showPromotions: undefined });
+    expect((await w.settings()).reveal).toMatchObject({ next: "board", ahead: ["view_choice"] });
+    expect((await w.claim("board", KEY)).show).toBe(true);
+  });
+
+  test("showPromotions: false keeps the update-day dialogs closed too: the sound and list options dialogs are never claimed; set true, the line has them again", async () => {
+    const due = { inboxSound: { dialogDueFor: RELEASE }, inboxListIntro: { dueAt: new Date(Date.now() - DAY).toISOString(), version: 2 } };
+    const w = await world({ config: { ...due, showPromotions: false } });
+    expect(await w.next()).toBeNull();
+    const before = savedBytes(w.dataDir);
+    expect(await answer(await w.post("/api/inbox/sound/dialog"))).toBe(false);
+    expect(await answer(await w.post("/api/inbox/list-intro"))).toBe(false);
+    expect(savedBytes(w.dataDir)).toBe(before);
+    edit(w.dataDir, { showPromotions: true });
+    expect(await w.next()).toBe("list_intro");
+    expect(await answer(await w.post("/api/inbox/list-intro"))).toBe(true);
+    // Still due, never spent: the line's gap holds it until the next free moment.
+    expect((await w.settings()).sound.dialog_due).toBe(true);
+  });
+
+  test("showOnboarding: false: the setup ask and every tip are never due or claimed, the agent note is refused, nothing is written; the line goes on; taken out, all due again", async () => {
+    const w = await world({ config: { showOnboarding: false, inboxLaunch: { enabled: true } } });
+    const settings = await w.settings();
+    expect(settings.show_prompts).toEqual({ onboarding: false, promotions: true });
+    expect(settings.reveal).toMatchObject({ next: "board", setup: false, launch_tip: false, sidebar_tip: false, band_tip: false, search_tip: false, ticks_tip: false });
+    const before = savedBytes(w.dataDir);
+    for (const id of ["launch_tip", "sidebar_tip", "band_tip", "search_tip", "ticks_tip"]) expect([id, (await w.claim(id, KEY)).show]).toEqual([id, false]);
+    expect(await answer(await w.post("/api/inbox/reveal", { id: "agent_note", agents: ["codex"] }))).toBe(false);
+    expect(savedBytes(w.dataDir)).toBe(before);
+    edit(w.dataDir, { showOnboarding: undefined });
+    expect((await w.settings()).reveal).toMatchObject({ setup: true, launch_tip: true, sidebar_tip: true, band_tip: true, search_tip: true, ticks_tip: true });
+    expect((await w.claim("sidebar_tip", KEY)).show).toBe(true);
+  });
+
+  test("showOnboarding: false keeps the code review welcome closed (an onboarding entry of the line); the other switch leaves it", async () => {
+    const welcome = { inboxReviewOnly: true, inboxReviewWelcome: { dueAt: new Date(Date.now() - DAY).toISOString() } };
+    const off = await world({ config: { ...welcome, showOnboarding: false } });
+    expect(await off.next()).toBeNull();
+    const before = savedBytes(off.dataDir);
+    expect((await off.claim("review_welcome", KEY)).show).toBe(false);
+    expect(savedBytes(off.dataDir)).toBe(before);
+    const promotionsOff = await world({ config: { ...welcome, showPromotions: false } });
+    expect(await promotionsOff.next()).toBe("review_welcome");
+    expect((await promotionsOff.claim("review_welcome", KEY)).show).toBe(true);
+  });
+
+  test("neither switch closes the \"Update Claude Code\" alert: it is not a prompt the person can do without", async () => {
+    const w = await world({ claudeCode: "2.1.280 (Claude Code)", upMs: OLD_CLAUDE_CODE_GRACE_MS + 60_000, config: { showOnboarding: false, showPromotions: false } });
+    expect((await w.claim("old_claude_code", KEY)).show).toBe(true);
+  });
+});

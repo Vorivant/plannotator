@@ -99,6 +99,8 @@ let armed = true;
 let otherTabInFront = false;
 /** Settings → General's notifications switch. */
 let enabled = true;
+/** config.json `showOnboarding` as the page passes it (#4305); undefined: an older page that passes nothing. */
+let onboarding: boolean | undefined;
 /** What a click on a notice does to the route. */
 let onOpenThread: (threadId: string) => void = () => {};
 let onOpenList: () => void = () => {};
@@ -119,6 +121,7 @@ function Probe({ index }: { index: number }) {
     },
     otherTabInFront: () => otherTabInFront,
     threadOnScreen: (threadId) => threadId === onScreen,
+    onboarding,
   });
   return null;
 }
@@ -225,6 +228,7 @@ describe.if(hasDom)('useInboxNotifications', () => {
     armed = true;
     otherTabInFront = false;
     enabled = true;
+    onboarding = undefined;
     onOpenThread = () => {};
     onOpenList = () => {};
     tabs.length = 0;
@@ -498,6 +502,23 @@ describe.if(hasDom)('useInboxNotifications', () => {
     Recording.permission = 'granted';
     back();
     expect(tabs[0]!.ask).toBeNull();
+  });
+
+  test('showOnboarding off (#4305): no plain ask, above the list or on the first-run screen; the blocked line still shows', async () => {
+    const Recording = (window as unknown as { Notification: { permission: NotificationPermission } }).Notification;
+    Recording.permission = 'default';
+    onboarding = false;
+    act(() => root?.unmount());
+    host?.remove();
+    tabs.length = 0;
+    mountTabs(1);
+    await batch([], list([{ id: 'old', section: 'quiet' }]));
+    expect(tabs[0]!.ask).toBeNull();
+    expect(tabs[0]!.firstRunAsk).toBeNull();
+    Recording.permission = 'denied';
+    back();
+    expect(tabs[0]!.ask).toBe('blocked');
+    expect(tabs[0]!.firstRunAsk).toBe('blocked');
   });
 
   test('Send a test notification: raised on its own tag when allowed, refused when not', async () => {

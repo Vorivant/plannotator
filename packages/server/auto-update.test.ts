@@ -10,6 +10,10 @@ import {
   autoUpdateCanInstall,
   compareStableVersions,
   deriveAutoUpdateNotice,
+  cliNoticeVersion,
+  getAutoUpdateNotice,
+  noticeToShow,
+  setCliNoticeVersionForTests,
   installerCommand,
   installerBaseEnv,
   installerFlagArgs,
@@ -235,6 +239,44 @@ describe("post-update notice", () => {
     expect(deriveAutoUpdateNotice({ pending }, null, "0.27.22", "/d/update.log")).toBeUndefined();
     expect(deriveAutoUpdateNotice({ pending }, { version: "v0.28.0", exitCode: 0 }, "0.27.22", "/d/update.log")).toBeUndefined();
     expect(deriveAutoUpdateNotice({}, null, "0.28.0", "/d/update.log")).toBeUndefined();
+  });
+});
+
+describe("config.json showUpdateSuccessToast (#4305)", () => {
+  const pending = { version: "0.28.0", fromVersion: "0.27.22", startedAt: NOW };
+  const updated = deriveAutoUpdateNotice({ pending }, null, "0.28.0", "/d/update.log");
+  const failed = deriveAutoUpdateNotice({ pending }, { version: "v0.28.0", exitCode: 1 }, "0.27.22", "/d/update.log");
+
+  test("false drops only \"Updated to vX\"; a failure always shows", () => {
+    expect(updated?.kind).toBe("updated");
+    expect(failed?.kind).toBe("failed");
+    expect(noticeToShow(updated, { showUpdateSuccessToast: false })).toBeUndefined();
+    expect(noticeToShow(failed, { showUpdateSuccessToast: false })).toEqual(failed);
+    expect(noticeToShow(updated, {})).toEqual(updated);
+    expect(noticeToShow(updated, { showUpdateSuccessToast: true })).toEqual(updated);
+  });
+
+  test("the payload's notice follows config.json, read on every load, a manual update included", () => {
+    const saved = process.env.PLANNOTATOR_DATA_DIR;
+    const savedVersion = cliNoticeVersion();
+    const dir = mkdtempSync(join(tmpdir(), "auto-update-toast-"));
+    try {
+      process.env.PLANNOTATOR_DATA_DIR = dir;
+      setCliNoticeVersionForTests("0.28.0");
+      writeFileSync(autoUpdatePaths(dir).state, JSON.stringify({ pending: { ...pending, by: "person" } }));
+      writeFileSync(join(dir, "config.json"), JSON.stringify({}));
+      expect(getAutoUpdateNotice()?.kind).toBe("updated");
+      writeFileSync(join(dir, "config.json"), JSON.stringify({ showUpdateSuccessToast: false }));
+      expect(getAutoUpdateNotice()).toBeUndefined();
+      // The person can still turn it back on: nothing was spent.
+      writeFileSync(join(dir, "config.json"), JSON.stringify({ showUpdateSuccessToast: true }));
+      expect(getAutoUpdateNotice()?.kind).toBe("updated");
+    } finally {
+      setCliNoticeVersionForTests(savedVersion);
+      if (saved === undefined) delete process.env.PLANNOTATOR_DATA_DIR;
+      else process.env.PLANNOTATOR_DATA_DIR = saved;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

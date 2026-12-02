@@ -21,7 +21,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -403,6 +403,18 @@ test.skipIf(!hasDom)('Two paths: two equal cards; Connect my agents opens the re
   await until(() => $(again, '[data-inbox-empty]') !== null, 'the first-run screen after a reload');
   expect($(again, '[data-tour-entry]')).toBeNull();
 }, 90_000);
+
+test.skipIf(!hasDom)('config.json showOnboarding false (#4305): the first-run screen opens without the entry screen, its quiet tour line kept, nothing recorded', async () => {
+  const path = join(dir!, 'data', 'config.json');
+  const current = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>) : {};
+  writeFileSync(path, JSON.stringify({ ...current, showOnboarding: false }));
+  const el = await renderApp();
+  await until(() => $(el, '[data-inbox-empty]') !== null, 'the first-run screen');
+  await wait(1000);
+  expect($(el, '[data-tour-entry]')).toBeNull();
+  expect($(el, '[data-tour-again]')).not.toBeNull();
+  expect([config().inboxTour?.skipped_at ?? null, config().inboxTour?.finished_at ?? null]).toEqual([null, null]);
+}, 60_000);
 
 test.skipIf(!hasDom)('the agent note never opens over the tour: it waits for the entry screen to go, then opens (approval "inbox-one-time-dialogs")', async () => {
   // This computer has Qwen Code connected with no note, never asked: the note dialog has someone to ask about

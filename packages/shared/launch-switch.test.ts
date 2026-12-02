@@ -220,6 +220,52 @@ describe("launchSwitchEndpoint: who asks", () => {
     }
   });
 
+  test("promotions off (config.json showPromotions: false): no request and no dialog, a kept launch included", async () => {
+    expect(launchSwitchEndpoint({}, true, true, false)).toBeNull();
+    expect(launchSwitchEndpoint({ PLANNOTATOR_TEST_SANDBOX: "1", PLANNOTATOR_LAUNCH_URL: LOOP }, true, true, false)).toBeNull();
+    // A launch kept from before the switch was turned off is not claimed either.
+    const dir = dataDir();
+    writeFileSync(join(dir, LAUNCH_SWITCH_FILE), JSON.stringify({ checkedAt: new Date(T_START).toISOString(), doc: JSON.parse(on()) }));
+    const f = fakeFetch();
+    let promotions = true;
+    const service = createLaunchSwitch({
+      dataDir: () => dir,
+      endpoint: () => launchSwitchEndpoint({ PLANNOTATOR_TEST_SANDBOX: "1", PLANNOTATOR_LAUNCH_URL: LOOP }, true, true, promotions),
+      shown: memoryShown(),
+      fetch: f.fn,
+      now: () => T_START + 1000,
+      refreshMs: 60 * 60 * 1000,
+    });
+    expect(service.claim()).toMatchObject({ show: true });
+    promotions = false;
+    expect(service.claim()).toEqual({ show: false });
+    expect(await service.refresh()).toBe("off");
+    expect(f.calls.length).toBe(0);
+  });
+
+  test("launchSwitchEndpointNow reads showPromotions from config.json on every call", async () => {
+    const { launchSwitchEndpointNow } = await import("./launch-switch");
+    // The test run's own telemetry opt-outs (tests/setup) would close it before config.json is read: set aside here.
+    const keys = ["PLANNOTATOR_DATA_DIR", "PLANNOTATOR_LAUNCH_URL", "PLANNOTATOR_TEST_SANDBOX", "NO_ANON_PING", "DO_NOT_TRACK", "CI", "GITHUB_ACTIONS"] as const;
+    const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+    const dir = dataDir();
+    try {
+      for (const key of keys) delete process.env[key];
+      process.env.PLANNOTATOR_DATA_DIR = dir;
+      process.env.PLANNOTATOR_LAUNCH_URL = LOOP;
+      process.env.PLANNOTATOR_TEST_SANDBOX = "1";
+      writeFileSync(join(dir, "config.json"), JSON.stringify({}));
+      expect(launchSwitchEndpointNow(true)).toBe(LOOP);
+      writeFileSync(join(dir, "config.json"), JSON.stringify({ showPromotions: false }));
+      expect(launchSwitchEndpointNow(true)).toBeNull();
+    } finally {
+      for (const key of keys) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+    }
+  });
+
   test("PLANNOTATOR_UPDATE_CHECK=0 in the environment stops it too (the endpoint's update check reads it)", async () => {
     const { resolveUpdateCheck } = await import("./config");
     expect(launchSwitchEndpoint({}, true, resolveUpdateCheck({}, { PLANNOTATOR_UPDATE_CHECK: "0" }))).toBeNull();

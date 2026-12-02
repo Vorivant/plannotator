@@ -2880,6 +2880,16 @@ export interface InboxTourState {
   notify_again: boolean;
 }
 
+/**
+ * config.json's prompt switches (#4305) on GET /api/inbox/settings, `show_prompts`, read on every load. `onboarding`
+ * false keeps first-run prompts closed (the page's tour entry screen and "Turn on notifications" ask; the server's
+ * tips, agent note ask and code review welcome); `promotions` false the line's other one-time dialogs, which the
+ * server already keeps closed. Absent from an older Inbox: every prompt shown.
+ */
+export interface InboxSettingsPromptSwitches {
+  show_prompts?: { onboarding: boolean; promotions: boolean };
+}
+
 /** What POST /api/inbox/settings `tour` takes: each `true` stamps now; `notify_again` sets the flag. */
 export interface InboxTourChange {
   seen?: boolean;
