@@ -586,7 +586,11 @@
     {
       "text": "@Café",
       "caret": 5,
-      "trigger": null
+      "trigger": {
+        "query": "café",
+        "from": 0,
+        "to": 5
+      }
     },
     {
       "text": "two @ats @a@b",
@@ -606,6 +610,29 @@
         "from": 3,
         "to": 6
       }
+    },
+    {
+      "text": "Ask @हिन्दी",
+      "caret": 11,
+      "trigger": {
+        "query": "हिन्दी",
+        "from": 4,
+        "to": 11
+      }
+    },
+    {
+      "text": "@𠀀",
+      "caret": 3,
+      "trigger": {
+        "query": "𠀀",
+        "from": 0,
+        "to": 3
+      }
+    },
+    {
+      "text": "@🙂",
+      "caret": 3,
+      "trigger": null
     }
   ],
   "picks": [
