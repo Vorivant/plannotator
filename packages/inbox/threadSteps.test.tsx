@@ -22,7 +22,7 @@ import { parseInboxQuestionBlocks } from '@plannotator/core/inbox-questions';
 import type { InboxAuthor, InboxListRow, InboxMessageWire, InboxProject, InboxQuestion, InboxStepsWire, InboxThread } from '@plannotator/core/inbox-types';
 import type { OpenActionItem, OpenQuestion } from '@plannotator/core/inbox-open-questions';
 import { dispatchInboxFrame, type InboxEventHandlers } from './api';
-import { pieGeometry, stepMeta, stepsAsOf, stepsButtonList, stepsButtonMark, stepsButtonSig, stepsCount, stepsListLabels, stepsListWaits, stepsName, stepsWaitingNameTail, stepsWaitTarget, threadBoardCard } from './steps/model';
+import { pieGeometry, stepMeta, stepsAsOf, stepsButtonList, stepsButtonMark, stepsButtonSig, stepsCount, stepsListLabels, stepsListWaits, stepsName, stepsPanelLists, stepsWaitingNameTail, stepsWaitTarget, threadBoardCard } from './steps/model';
 import { createStepsBus } from './steps/useThreadSteps';
 
 const hasDom = typeof document !== 'undefined';
@@ -224,6 +224,19 @@ describe('the button (steps/model.ts)', () => {
     expect(stepsButtonMark(stale)).toBeNull();
   });
 
+  // #4271: a session that ended weeks ago left its list; the work goes on in a new session's list.
+  test('an ended session\'s list, even the newest, never stands for the thread while another session\'s is live', () => {
+    const stale = { ...withStatuses(['done', 'doing'], 'ended'), id: 'stp_ended' };
+    const live = { ...withStatuses(['done', 'todo'], 'idle'), id: 'stp_live', agent: B };
+    expect(stepsButtonList([stale, live])?.id).toBe('stp_live');
+    // The panel: the live list first, the ended one after it, folded to its head.
+    expect(stepsPanelLists([stale, live]).map(({ list, folded }) => [list.id, folded])).toEqual([['stp_live', false], ['stp_ended', true]]);
+    // Every session ended: nothing is current, so every list shows open, newest first.
+    const older = { ...stale, id: 'stp_older' };
+    expect(stepsPanelLists([stale, older]).map(({ list, folded }) => [list.id, folded])).toEqual([['stp_ended', false], ['stp_older', false]]);
+    expect(stepsButtonList([stale, older])?.id).toBe('stp_ended');
+  });
+
   test('the button\'s key changes with what it shows: another list winning, the count, the mark, "as of", "+1"', () => {
     const one = withStatuses(['done', 'doing', 'todo']);
     const other = { ...withStatuses(['waiting']), id: 'stp_w' };
@@ -382,6 +395,8 @@ test.skipIf(!hasDom)('the panel: "Checklist 3/6", one row per step in its state,
   expect(head.textContent).toBe('Checklist3/6');
   // "Checklist" is never cut, so no tooltip repeats it.
   expect(head.querySelector('.ib-st-lbl')!.hasAttribute('title')).toBe(false);
+  // The list's region still says whose steps they are to a screen reader.
+  expect(panel()!.querySelector('[data-steps-group]')!.getAttribute('aria-label')).toBe("Claude Code's checklist: 3 of 6 steps done");
   expect(panel()!.querySelector('[data-steps-as-of]')).toBeNull();
   expect(rows().map((r) => [r.dataset.stepStatus, r.querySelector('.ib-st-t')!.textContent, r.querySelector('.ib-st-m')?.textContent ?? ''])).toEqual([
     ['done', 'Classify 30 days of failed charges', expect.stringMatching(/^11:05 AM$|^Nov 3$/)],
@@ -455,6 +470,33 @@ test.skipIf(!hasDom)('two sessions: each list under its agent\'s name; the butto
   // A name can be cut with an ellipsis: its title says it whole.
   expect([...panel()!.querySelectorAll('.ib-st-lbl')].map((n) => n.getAttribute('title'))).toEqual(['Codex', 'Claude Code']);
   expect(panel()!.getAttribute('aria-label')).toBe('Checklist');
+});
+
+// #4271: a list an ended session left stays in the thread; the person sees the current one first.
+test.skipIf(!hasDom)('an ended session\'s list beside a live one: the live list first and on the button, the ended one folded to its head until opened', async () => {
+  const stale = { ...list('ended'), updated_at: at(14, 49) };
+  const live = { ...list('idle', B), updated_at: at(14, 30), steps: list('idle', B).steps.slice(0, 2) };
+  answer = async () => Response.json({ serverSession: 's', on: true, steps: [stale, live] });
+  await render();
+  await until(() => !!button(), 'the steps button');
+  // The button stands for the live list (Codex's, 2 of 2 done), not the newer one the ended session left.
+  expect(button()!.getAttribute('aria-label')).toStartWith("Codex's checklist: 2 of 2 steps done");
+  await openPanel();
+  const groups = [...panel()!.querySelectorAll<HTMLElement>('[data-steps-group]')];
+  expect(groups.map((g) => g.getAttribute('data-presence'))).toEqual(['idle', 'ended']);
+  const fold = groups[1]!.querySelector<HTMLButtonElement>('[data-steps-fold]')!;
+  expect(fold.getAttribute('aria-expanded')).toBe('false');
+  expect(fold.textContent).toContain('Claude Code');
+  expect(fold.querySelector('[data-steps-as-of]')).not.toBeNull();
+  expect(groups[1]!.querySelector<HTMLElement>('[data-steps-list]')!.hidden).toBe(true);
+  // Only the live list's rows show.
+  expect(rows().filter((row) => !row.closest('[hidden]')).length).toBe(2);
+  await act(async () => fold.click());
+  expect(fold.getAttribute('aria-expanded')).toBe('true');
+  expect(groups[1]!.querySelector<HTMLElement>('[data-steps-list]')!.hidden).toBe(false);
+  expect(groups[1]!.querySelectorAll('.ib-st-row')).toHaveLength(7);
+  await act(async () => fold.click());
+  expect(groups[1]!.querySelector<HTMLElement>('[data-steps-list]')!.hidden).toBe(true);
 });
 
 // Part 4: "the head reads Steps ◑ 3/6 plus a small Board icon that opens the thread's card".

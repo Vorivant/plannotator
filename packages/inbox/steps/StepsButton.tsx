@@ -7,7 +7,8 @@
  * The look (approval "inbox-checklist-spinners-2026-11-07", mock 1, and its 11:25Z addendum): the button looks like
  * Reply (its `.ib-btn` surface, theme tokens only) and shows the current step's mark, the amber pause while a step
  * waits on the person, the spinner while one is worked on, else the pie; then the count ("1/4"). It shows the list
- * that waits on the person, else the newest (one list per agent session; the panel shows them all). Freshness is
+ * that waits on the person, else the newest live one, else the newest (one list per agent session; the panel shows
+ * them all, an ended session's list beside a live one folded to its head, #4271). Freshness is
  * each list's presence class: the spinner turns while its step is in progress, busy or idle, and is still and grey
  * once the session ended, when the head adds "as of <time>".
  */
@@ -105,6 +106,7 @@ export function StepsButton({ lists, phone, onWaiting, boardCard = null, answere
             <div className="ib-stp-scroll">
               <StepsLists
                 lists={lists}
+                fold
                 onWaiting={waitingFor}
                 headExtra={
                   <>
