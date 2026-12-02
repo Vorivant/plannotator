@@ -519,9 +519,9 @@ describe("the advert and the commands", () => {
     expect(buildUpdateAdvert({ state, current: "0.28.10", action: "script", platform: "darwin", flags: ["skip-gemini"] })).toEqual({
       version: "0.28.11",
       current: "0.28.10",
-      releaseUrl: "https://github.com/backnotprop/plannotator/releases/tag/v0.28.11",
+      releaseUrl: "https://github.com/Vorivant/plannotator/releases/tag/v0.28.11",
       action: "script",
-      command: "curl -fsSL https://plannotator.ai/install.sh | bash -s -- --skip-gemini",
+      command: "curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash -s -- --skip-gemini",
       publishedAt: "2026-10-10T15:49:28Z",
     });
     expect(buildUpdateAdvert({ state, current: "0.28.10", action: "pi", platform: "darwin" })?.command).toBe("pi update --extensions");
@@ -533,10 +533,10 @@ describe("the advert and the commands", () => {
   });
 
   test("install commands carry the remembered flags, spelled per installer", () => {
-    expect(installCommandFor("linux")).toBe("curl -fsSL https://plannotator.ai/install.sh | bash");
-    expect(installCommandFor("win32")).toBe("irm https://plannotator.ai/install.ps1 | iex");
+    expect(installCommandFor("linux")).toBe("curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash");
+    expect(installCommandFor("win32")).toBe("irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1 | iex");
     expect(installCommandFor("win32", ["skip-codex", "minimal"])).toBe(
-      "& ([scriptblock]::Create((irm https://plannotator.ai/install.ps1))) -SkipCodex -Minimal",
+      "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1))) -SkipCodex -Minimal",
     );
   });
 

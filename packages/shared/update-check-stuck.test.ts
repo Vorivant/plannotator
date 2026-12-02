@@ -84,10 +84,10 @@ describe("both sources failing: never silent, never unbounded", () => {
     // In words a person reads, never a status code.
     expect(failing?.error).toBe("release page didn't answer as expected");
     // The surfaces carry it with the command that always works.
-    expect(buildUpdateCheckFailing(readUpdateState(dataDir), t, "curl -fsSL https://plannotator.ai/install.sh | bash")).toEqual({
+    expect(buildUpdateCheckFailing(readUpdateState(dataDir), t, "curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash")).toEqual({
       since: new Date(NOW).toISOString(),
       error: failing!.error,
-      command: "curl -fsSL https://plannotator.ai/install.sh | bash",
+      command: "curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash",
     });
   });
 
@@ -317,7 +317,7 @@ describe("the terminal hint while checking fails", () => {
     const line = takeUpdateHint({ current: "0.28.31", enabled: true, now: NOW, dataDir, platform: "linux" });
     expect(line).toContain("can't check for updates");
     expect(line).toContain("(release page didn't answer as expected)");
-    expect(line).toContain("curl -fsSL https://plannotator.ai/install.sh | bash");
+    expect(line).toContain("curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash");
     expect(takeUpdateHint({ current: "0.28.31", enabled: true, now: NOW + HOUR, dataDir, platform: "linux" })).toBeNull();
     // Off: nothing at all.
     writeUpdateState({ releaseCheck: { attemptedAt: NOW, failingSince: NOW - 4 * HOUR, error: "x" } }, dataDir);

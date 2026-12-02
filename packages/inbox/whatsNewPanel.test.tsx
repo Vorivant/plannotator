@@ -214,7 +214,7 @@ test.skipIf(!hasDom)("offline and not saved: Can't reach GitHub, with Try again 
   act(() => card.querySelector<HTMLButtonElement>('[data-whats-new-retry]')!.click());
   expect(retried).toBe(1);
   const github = card.querySelector<HTMLAnchorElement>('[data-whats-new-open-github]')!;
-  expect(github.href).toBe('https://github.com/backnotprop/plannotator/releases/tag/v0.28.43');
+  expect(github.href).toBe('https://github.com/Vorivant/plannotator/releases/tag/v0.28.43');
   expect(github.target).toBe('_blank');
   // The known line still shows above it; the plain error line does not.
   expect(el.querySelector('[data-whats-new-known]')).not.toBeNull();

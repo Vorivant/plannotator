@@ -71,6 +71,9 @@ jobs:
           bun run build:review
           bun run build:hook
 
+      # Without the release mark release.yml compiles in: that mark turns on
+      # the anonymous daily ping to upstream's ping.plannotator.ai, and this
+      # fork's builds never send it (packages/shared/daily-ping.ts).
       - name: Compile binaries
         shell: bash
         env:
@@ -79,7 +82,7 @@ jobs:
           set -euo pipefail
           compile() {
             bun build apps/hook/server/index.ts --compile --no-compile-autoload-bunfig --target="$1" \
-              --define "__CLI_VERSION__=\"$VERSION\"" --define __PLANNOTATOR_RELEASE__=true --outfile "$2"
+              --define "__CLI_VERSION__=\"$VERSION\"" --outfile "$2"
             sha256sum "$2" > "$2.sha256"
           }
           compile bun-darwin-arm64 plannotator-darwin-arm64

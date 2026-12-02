@@ -35,7 +35,7 @@ const CLOSED = 'http://127.0.0.1:9';
 
 /** A stand-in for install.sh that only replaces $HOME/.local/bin/plannotator, as told by a file in that scratch HOME. */
 const INSTALLER = `#!/bin/bash
-REPO="backnotprop/plannotator"
+REPO="Vorivant/plannotator"
 sleep "$(cat "$HOME/installer-sleep" 2>/dev/null || echo 0)"
 case "$(cat "$HOME/installer-mode" 2>/dev/null || echo ok)" in
   fail) echo "curl: (22) The requested URL returned error: 500"; exit 1 ;;

@@ -7,7 +7,7 @@ const advert = (over: Partial<UpdateAdvert> = {}): UpdateAdvert => ({
   current: '0.28.10',
   releaseUrl: 'https://github.com/backnotprop/plannotator/releases/tag/v0.28.12',
   action: 'script',
-  command: 'curl -fsSL https://plannotator.ai/install.sh | bash',
+  command: 'curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash',
   ...over,
 });
 
