@@ -1,5 +1,6 @@
 {
   "name": "plannotator",
+  "description": "Plannotator from the Vorivant fork: interactive plan review, annotation and code review for Claude Code. Installing the plannotator plugin also installs its program on first start.",
   "owner": {
     "name": "backnotprop"
   },

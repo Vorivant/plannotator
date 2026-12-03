@@ -11,26 +11,30 @@ Both are also offered upstream as pull requests.
 
 ## Install
 
-1. Install the `plannotator` binary from this fork's releases:
+In Claude Code, add this fork's marketplace and install the plugin, then restart Claude Code:
 
-   ```powershell
-   # Windows PowerShell
-   irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1 | iex
-   ```
+```
+/plugin marketplace add Vorivant/plannotator
+/plugin install plannotator@plannotator
+```
 
-   ```bash
-   # macOS / Linux / WSL
-   curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash
-   ```
+(From a terminal: `claude plugin marketplace add Vorivant/plannotator` and `claude plugin install plannotator@plannotator --scope user`.)
 
-2. Add the Claude Code plugin from this fork's marketplace, then restart Claude Code:
+That is the whole setup. On the first start without the `plannotator` program, the plugin starts this fork's installer in binary-only mode in the background and says so; on Windows, restart Claude Code once it finishes. Set `PLANNOTATOR_AUTO_INSTALL=0` to turn that off.
 
-   ```bash
-   claude plugin marketplace add Vorivant/plannotator
-   claude plugin install plannotator@plannotator
-   ```
+If upstream's marketplace is already added, remove it first with `claude plugin marketplace remove plannotator`: both are named `plannotator`.
 
-   If upstream's marketplace is already added, remove it first with `claude plugin marketplace remove plannotator`: both are named `plannotator`.
+For the full install (the extra skills and the other agents' integrations as well), run the installer yourself before adding the plugin:
+
+```powershell
+# Windows PowerShell
+irm https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.ps1 | iex
+```
+
+```bash
+# macOS / Linux / WSL
+curl -fsSL https://raw.githubusercontent.com/Vorivant/plannotator/main/scripts/install.sh | bash
+```
 
 ## Updates
 
