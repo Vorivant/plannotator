@@ -187,7 +187,7 @@ function parseDiagramSvgDetached(svg: string): SVGSVGElement | null {
     HTML_INTEGRATION_POINTS: { foreignobject: true },
     RETURN_DOM_FRAGMENT: true,
   });
-  return fragment.querySelector('svg');
+  return fragment?.querySelector('svg') ?? null;
 }
 
 const REFUSED = 'refused' as const;

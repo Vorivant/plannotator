@@ -78,7 +78,9 @@ function toHtml(fragment: DocumentFragment): string {
 function sanitize(html: string): string {
   const p = purify();
   if (!p) return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });
-  return toHtml(p.sanitize(html, { ...PURIFY_CONFIG, RETURN_DOM_FRAGMENT: true }));
+  // Newer DOMPurify types allow a null fragment; nothing to render then.
+  const fragment = p.sanitize(html, { ...PURIFY_CONFIG, RETURN_DOM_FRAGMENT: true });
+  return fragment ? toHtml(fragment) : '';
 }
 
 /**

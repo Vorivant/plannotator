@@ -73,7 +73,8 @@ describe("hooks.json's SessionStart compact hook", () => {
   const hooks = JSON.parse(readFileSync(join(import.meta.dir, '..', 'hooks.json'), 'utf8')) as {
     hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ type: string; command: string; timeout?: number }> }>>
   }
-  const entries = hooks.hooks.SessionStart ?? []
+  // The other SessionStart entry is the startup one that installs a missing program (tests/plugin-auto-install.test.ts).
+  const entries = (hooks.hooks.SessionStart ?? []).filter((entry) => entry.matcher !== 'startup')
   const command = entries[0]?.hooks[0]?.command ?? ''
 
   test('one command hook, matched on compact alone, short timeout, never the plannotator binary', () => {
